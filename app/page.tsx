@@ -5,14 +5,11 @@ import { groq } from "next-sanity";
 import Hero, { type FeaturedProduct } from '../components/landingPages/Hero';
 
 
-import ShopPreview from '@/components/landingPages/ShopPreview';
+import HomepageSections, { type HomepageProduct } from '@/components/redesign/home/HomepageSections';
 import SocialProofRibbon from '@/components/landingPages/SocialProofRibbon';
 import Journal from '@/components/landingPages/Journal';
 import FAQSection from '@/components/landingPages/FAQ';
 import Contact from '@/components/landingPages/Contact';
-import CraftWidget from '@/components/landingPages/CraftWidget';
-import WhyChooseUs from '@/components/landingPages/WhyChooseUs';
-import WhyVeeForBrand from '@/components/landingPages/WhyVeeForBrand';
 import CTABanner from '@/components/landingPages/CTABanner';
 import TrustBar from '@/components/TrustBar';
 
@@ -28,7 +25,7 @@ const latestArticlesQuery = groq`*[_type == "blog"] | order(publishedAt desc)[0.
   "readTime": string(round(length(pt::text(content)) / 1000) + 1) + " min read"
 }`;
 
-const shopPreviewQuery = groq`*[_type == "product"] | order(_createdAt desc)[0...12] {
+const shopPreviewQuery = groq`*[_type == "product"] | order(_createdAt desc)[0...90] {
   _id,
   name,
   "slug": slug.current,
@@ -51,30 +48,21 @@ export default async function Home() {
     <main className="overflow-hidden">
       <Hero featuredProduct={products[0] as FeaturedProduct} />
 
-      {/* Trust bar — immediately under hero */}
+      {/* Trust bar kept exactly as live, immediately under the hero.
+          Victory direction 29 Dec 2026: keep the trust bar. The redesign
+          mockups did not cover it properly, so it is not replaced by a
+          new trusted-by strip and its brands, logos and marquee stay. */}
       <TrustBar />
 
-      {/* Products immediately on first scroll */}
-      <AnimatedSection>
-        <ShopPreview products={products} />
-      </AnimatedSection>
+      {/* Tranche 2 homepage, below the hero only. Hero untouched. */}
+      <HomepageSections products={products as HomepageProduct[]} />
 
-      {/* Brand positioning — why Vee for your brand */}
       <AnimatedSection>
-        <WhyVeeForBrand />
-      </AnimatedSection>
-
-      {/* Professional proof & bento grid */}
-      <AnimatedSection>
-        <WhyChooseUs />
+        <SocialProofRibbon />
       </AnimatedSection>
 
       <AnimatedSection>
         <Journal articles={articles} />
-      </AnimatedSection>
-
-      <AnimatedSection>
-        <SocialProofRibbon />
       </AnimatedSection>
 
       <AnimatedSection>
@@ -88,8 +76,6 @@ export default async function Home() {
       <AnimatedSection>
         <CTABanner />
       </AnimatedSection>
-
-      <CraftWidget />
     </main>
   );
 }

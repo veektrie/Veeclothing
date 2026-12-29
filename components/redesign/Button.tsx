@@ -29,6 +29,7 @@ type LinkProps = CommonProps & {
   href: string;
   external?: boolean;
   onClick?: never;
+  'data-analytics-position'?: string;
 };
 
 type NativeButtonProps = CommonProps &
@@ -54,6 +55,7 @@ export default function Button(props: LinkProps | NativeButtonProps) {
           href={props.href}
           target="_blank"
           rel="noopener noreferrer"
+          data-analytics-position={props['data-analytics-position']}
           className={classes}
         >
           {children}

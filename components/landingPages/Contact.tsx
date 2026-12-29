@@ -48,11 +48,13 @@ const Contact = () => {
   const [serviceType, setServiceType] = useState<ServiceType>('corporate');
   const [submitted, setSubmitted]     = useState(false);
   const [sending, setSending]         = useState(false);
+  const [sendError, setSendError]     = useState(false);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>();
 
   const onSubmit = async (data: FormData) => {
     setSending(true);
+    setSendError(false);
     try {
       const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
@@ -67,10 +69,10 @@ const Contact = () => {
       });
       const result = await res.json();
       if (result.success) { setSubmitted(true); reset(); }
-      else { console.error('Submission failed', result); setSubmitted(true); }
+      else { console.error('Submission failed', result); setSendError(true); }
     } catch (err) {
       console.error('Form submission error:', err);
-      setSubmitted(true);
+      setSendError(true);
     } finally {
       setSending(false);
     }
@@ -240,6 +242,16 @@ const Contact = () => {
                   onFocus={handleFocus} onBlur={handleBlur}
                 />
               </Field>
+
+              {sendError && (
+                <p role="alert" style={{ color: '#A3261B', fontSize: 14, lineHeight: 1.6 }}>
+                  Your message did not send. Please try again, or message us on{' '}
+                  <a href="https://wa.me/2348103031020?text=Hello%20Vee%20Clothing%2C%20I%20would%20like%20to%20start%20a%20commission." target="_blank" rel="noopener noreferrer" data-analytics-position="homepage-contact-error" style={{ color: '#1A5276', fontWeight: 700 }}>
+                    WhatsApp
+                  </a>{' '}
+                  and we will pick it up there.
+                </p>
+              )}
 
               <button
                 type="submit"
