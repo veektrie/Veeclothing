@@ -18,7 +18,7 @@ const columns = [
     links: [
       { label: "For individuals", href: "/services/individual" },
       { label: "For business", href: "/services/business" },
-      { label: "Book a fitting", href: "/#consultation" },
+      { label: "Book a fitting", href: "/#fitting" },
     ],
   },
   {
