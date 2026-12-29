@@ -1,138 +1,209 @@
 'use client';
-import React, { useState } from 'react';
+
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import Button from '@/components/redesign/Button';
+import { PageHeader } from '@/components/redesign/PageParts';
+import { VEE_WHATSAPP_CHAT } from '@/lib/design-tokens';
+
+type Article = {
+  _id: string;
+  title: string;
+  slug: string;
+  category?: string | null;
+  publishedAt?: string | null;
+  imageUrl?: string | null;
+  excerpt?: string | null;
+  readTime?: string | null;
+};
 
 const ARTICLES_PER_PAGE = 6;
 
-function formatDate(dateString: string) {
+const outlineOnDark = 'dark:border-vee-line dark:text-white dark:hover:bg-white/10';
+
+/** Fixed time zone, so the server and the browser print the same date. */
+function formatDate(dateString?: string | null) {
   if (!dateString) return '';
-  return new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Africa/Lagos',
+  });
 }
 
-export default function JournalClient({ articles = [] }: { articles: any[] }) {
+export default function JournalClient({ articles = [] }: { articles: Article[] }) {
   const [page, setPage] = useState(1);
-  const totalPages = Math.ceil(articles.length / ARTICLES_PER_PAGE);
+  const [activeCategory, setActiveCategory] = useState('all');
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Categories and counts come from the published articles only.
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    articles.forEach((a) => {
+      if (a.category) counts.set(a.category, (counts.get(a.category) ?? 0) + 1);
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
+  }, [articles]);
+
+  const filtered =
+    activeCategory === 'all' ? articles : articles.filter((a) => a.category === activeCategory);
+  const totalPages = Math.ceil(filtered.length / ARTICLES_PER_PAGE);
   const start = (page - 1) * ARTICLES_PER_PAGE;
-  const current = articles.slice(start, start + ARTICLES_PER_PAGE);
+  const current = filtered.slice(start, start + ARTICLES_PER_PAGE);
+
+  const changeCategory = (category: string) => {
+    setActiveCategory(category);
+    setPage(1);
+  };
+
+  const changePage = (next: number) => {
+    setPage(next);
+    listRef.current?.scrollIntoView({ block: 'start' });
+  };
+
+  const filters = [{ value: 'all', label: 'All articles', count: articles.length }].concat(
+    categories.map((c) => ({ value: c.name, label: c.name, count: c.count }))
+  );
 
   return (
-    <main className="bg-[#F8FAFC] min-h-screen">
+    <main className="min-h-screen overflow-x-hidden bg-white">
+      <div className="pt-[clamp(104px,12vh,132px)]">
+        <PageHeader
+          crumb="The Journal"
+          title="Thoughts on craft, style and identity"
+          subline="Long-form perspectives on bespoke tailoring, corporate branding and the heritage of African menswear."
+        />
 
-      {/* Hero Banner */}
-      <div className="bg-navy pt-[120px] md:pt-[140px] pb-16 md:pb-20 px-6 md:px-8 text-center">
-        <div className="max-w-[1200px] mx-auto">
-          <div className="flex justify-center items-center gap-2 mb-6">
-            <Link href="/" className="text-[10px] text-white/40 font-inter tracking-[0.15em] uppercase hover:text-white/70 transition-colors">Home</Link>
-            <span className="text-white/20 text-xs">›</span>
-            <span className="text-[10px] text-white/70 font-inter tracking-[0.15em] uppercase font-bold">The Journal</span>
-          </div>
+        <div
+          ref={listRef}
+          className="mx-auto w-full max-w-7xl scroll-mt-28 px-5 py-8 sm:px-8 lg:px-10 lg:py-12"
+        >
+          {articles.length === 0 ? (
+            <div className="rounded-vee border border-vee-line-soft bg-vee-cream px-6 py-14 text-center dark:border-white/10 dark:bg-white/5">
+              <h2 className="text-xl font-bold text-vee-charcoal">No articles to show yet</h2>
+              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-vee-slate-700">
+                In the meantime, you can view the pieces in the shop or talk to us about a
+                commission.
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <Button href="/shop">View pieces</Button>
+                <Button
+                  href={VEE_WHATSAPP_CHAT}
+                  external
+                  variant="outline"
+                  className={outlineOnDark}
+                  data-analytics-position="journal-empty"
+                >
+                  Start a commission on WhatsApp
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {categories.length > 1 && (
+                <div role="group" aria-label="Filter articles by category" className="mb-6 flex flex-wrap gap-2">
+                  {filters.map((filter) => {
+                    const isActive = activeCategory === filter.value;
+                    return (
+                      <button
+                        key={filter.value}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => changeCategory(filter.value)}
+                        className={`inline-flex min-h-[44px] items-center gap-2 rounded-vee border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy focus-visible:ring-offset-2 ${
+                          isActive
+                            ? 'border-vee-navy bg-vee-navy text-white'
+                            : 'border-vee-line bg-white text-vee-slate-700 hover:border-vee-navy hover:text-vee-navy dark:text-vee-line'
+                        }`}
+                      >
+                        {filter.label}
+                        <span className="font-normal">{filter.count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-          <h1 className="font-inter text-[clamp(2rem,7vw,4.5rem)] font-extrabold tracking-tight leading-[1.1] text-white mb-6 max-w-4xl mx-auto">
-            Thoughts on Craft,<br className="hidden sm:block" />
-            <span className="text-white opacity-90">Style & Identity.</span>
-          </h1>
-          <p className="text-sm md:text-base text-white/50 max-w-[480px] leading-relaxed mx-auto font-inter">
-            Long-form perspectives on bespoke tailoring, corporate branding, and the heritage of African menswear.
-          </p>
-        </div>
-      </div>
+              <p aria-live="polite" className="mb-6 text-sm font-semibold text-vee-charcoal">
+                {filtered.length} article{filtered.length !== 1 ? 's' : ''}
+                {totalPages > 1 ? `, page ${page} of ${totalPages}` : ''}
+              </p>
 
-      {/* Articles Grid */}
-      <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-12 md:py-20">
-        {current.length > 0 ? (
-          <div className="blog-listing-grid">
-            {current.map((a, i) => (
-              <motion.div
-                key={a._id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-                viewport={{ once: true }}
-              >
-                <Link href={`/blog/${a.slug}`} className="group block no-underline">
-                  <div className="bg-white rounded-[24px] border border-black/5 overflow-hidden transition-all duration-500 hover:shadow-[0_20px_50px_-12px_rgba(26,82,118,0.15)] hover:-translate-y-1 hover:border-navy/10">
-                    {/* Image */}
-                    <div className="relative w-full aspect-[4/3] bg-blue-50 overflow-hidden">
-                      {a.imageUrl ? (
-                        <Image 
-                          src={a.imageUrl} 
-                          alt={a.title} 
-                          fill 
-                          className="object-cover transition-transform duration-700 group-hover:scale-110" 
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" 
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">
-                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1A5276" strokeWidth="1" className="opacity-20">
-                            <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
-                          </svg>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {current.map((a) => {
+                  const date = formatDate(a.publishedAt);
+                  return (
+                    <article key={a._id}>
+                      <Link
+                        href={`/blog/${a.slug}`}
+                        className="group flex h-full flex-col overflow-hidden rounded-vee border border-vee-line-soft bg-white transition-colors hover:border-vee-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:border-white/10 dark:hover:border-vee-line"
+                      >
+                        <div className="relative aspect-[4/3] w-full bg-vee-wash dark:bg-white/5">
+                          {a.imageUrl ? (
+                            <Image
+                              src={a.imageUrl}
+                              alt={a.title}
+                              fill
+                              className="object-cover"
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center px-6 text-center text-sm text-vee-slate-600 dark:text-vee-line">
+                              The Journal
+                            </div>
+                          )}
                         </div>
-                      )}
-                      <div className="absolute top-4 left-4">
-                        <span className="text-[9px] font-bold tracking-wider uppercase bg-white/90 backdrop-blur-md text-navy px-3 py-1.5 rounded-full shadow-sm">
-                          {a.category || 'Journal'}
-                        </span>
-                      </div>
-                    </div>
+                        <div className="flex flex-1 flex-col px-5 py-5">
+                          <h2 className="text-lg font-bold leading-snug text-vee-charcoal group-hover:text-vee-navy">
+                            {a.title}
+                          </h2>
+                          {a.excerpt ? (
+                            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-vee-slate-700">
+                              {a.excerpt}
+                            </p>
+                          ) : null}
+                          <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-4 text-sm text-vee-slate-600 dark:text-vee-line">
+                            {a.category ? <span>{a.category}</span> : null}
+                            {date ? <time dateTime={a.publishedAt ?? undefined}>{date}</time> : null}
+                            {a.readTime ? <span>{a.readTime}</span> : null}
+                          </div>
+                        </div>
+                      </Link>
+                    </article>
+                  );
+                })}
+              </div>
 
-                    {/* Body */}
-                    <div className="p-6 md:p-8">
-                      <h2 className="font-inter text-lg md:text-xl font-bold text-[#1C1C1E] leading-tight mb-3 group-hover:text-navy transition-colors">
-                        {a.title}
-                      </h2>
-                      <p className="text-[13px] md:text-sm text-slate-500 leading-relaxed mb-6 line-clamp-3">
-                        {a.excerpt}
-                      </p>
-                      <div className="flex items-center justify-between pt-4 border-t border-black/[0.03]">
-                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{formatDate(a.publishedAt)}</span>
-                        <span className="text-[10px] font-bold text-navy flex items-center gap-1.5 uppercase tracking-widest">
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
-                          {a.readTime}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-20 text-slate-400 font-inter italic">
-            The archive is currently being curated.
-          </div>
-        )}
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex justify-center items-center gap-4 md:gap-8 mt-16 md:mt-24">
-            <button
-              disabled={page === 1}
-              onClick={() => setPage(page - 1)}
-              className={`p-3.5 md:px-8 rounded-full border border-navy/10 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] transition-all
-                ${page === 1 ? 'opacity-30 cursor-not-allowed' : 'bg-white text-navy hover:bg-navy hover:text-white shadow-lg shadow-navy/5 active:scale-95'}`}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-              <span className="hidden sm:inline">Prev</span>
-            </button>
-            
-            <span className="text-[9px] md:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] md:tracking-[0.3em]">
-              {page} <span className="mx-1.5 md:mx-2 opacity-30">/</span> {totalPages}
-            </span>
-
-            <button
-              disabled={page === totalPages}
-              onClick={() => setPage(page + 1)}
-              className={`p-3.5 md:px-8 rounded-full border border-navy/10 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] transition-all
-                ${page === totalPages ? 'opacity-30 cursor-not-allowed' : 'bg-white text-navy hover:bg-navy hover:text-white shadow-lg shadow-navy/5 active:scale-95'}`}
-            >
-              <span className="hidden sm:inline">Next</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </button>
-          </div>
-        )}
-
+              {totalPages > 1 && (
+                <nav aria-label="Journal pages" className="mt-10 flex items-center justify-center gap-4">
+                  <Button
+                    variant="outline"
+                    className={outlineOnDark}
+                    disabled={page === 1}
+                    onClick={() => changePage(page - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <span className="text-sm font-semibold text-vee-slate-700 dark:text-vee-line">
+                    {page} of {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    className={outlineOnDark}
+                    disabled={page === totalPages}
+                    onClick={() => changePage(page + 1)}
+                  >
+                    Next
+                  </Button>
+                </nav>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </main>
   );
