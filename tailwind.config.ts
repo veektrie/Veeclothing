@@ -30,6 +30,27 @@ module.exports = {
           100: "#F5F8FF",
         },
         grey: "#747A88",
+        // Redesign tokens (Tranche 1, mirrors lib/design-tokens.ts).
+        // Namespaced so no live page changes. Note the legacy "gold"
+        // above still points at navy; redesign work uses vee-gold.
+        "vee-navy": "#1A5276",
+        "vee-navy-deep": "#0F3A56",
+        "vee-charcoal": "#1C1C1E",
+        "vee-gold": "#D4AF37",
+        "vee-gold-deep": "#B08A1E",
+        "vee-slate-900": "#17202C",
+        "vee-slate-700": "#434C58",
+        "vee-slate-600": "#55606E",
+        "vee-slate-500": "#7D8896",
+        "vee-line": "#C9D3DB",
+        "vee-line-soft": "#D5DDE4",
+        "vee-wash": "#E9EEF2",
+        "vee-wash-soft": "#F1F5F8",
+        "vee-cream": "#FAF8F5",
+        "vee-danger": "#A3261B",
+      },
+      borderRadius: {
+        vee: "6px",
       },
       backgroundImage: {
         'pattern':  "url('/pattern.png')",
