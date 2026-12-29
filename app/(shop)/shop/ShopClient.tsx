@@ -10,6 +10,7 @@ import { useCurrencyStore } from '@/store/useCurrencyStore';
 import RecentlyViewed from '@/components/RecentlyViewed';
 import { ChevronDown, Search, SlidersHorizontal, X, Sparkles, ArrowRight, Wand2 } from 'lucide-react';
 import StyleQuiz from '@/components/StyleQuiz';
+import { trackEvent } from '@/lib/analytics';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -160,6 +161,15 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     syncUrl(activeCategory, val, 1);
   };
 
+  const clearFilters = () => {
+    haptic();
+    setActiveCategory('all');
+    setSearchQuery('');
+    setVisibleCount(PAGE_SIZE);
+    setFilterVersion((v) => v + 1);
+    syncUrl('all', '', 1);
+  };
+
   const handleLoadMore = () => {
     const nextCount = visibleCount + PAGE_SIZE;
     setVisibleCount(nextCount);
@@ -191,6 +201,16 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     return result;
   }, [initialProducts, activeCategory, searchQuery, sortOrder]);
 
+  useEffect(() => {
+    if (initialProducts.length > 0 && filteredAndSorted.length === 0) {
+      trackEvent('empty_results', {
+        page_path: '/shop',
+        category: activeCategory,
+        search_term: searchQuery || undefined,
+      });
+    }
+  }, [initialProducts.length, filteredAndSorted.length, activeCategory, searchQuery]);
+
   const visibleProducts = filteredAndSorted.slice(0, visibleCount);
   const hasMore = visibleCount < filteredAndSorted.length;
 
@@ -198,22 +218,13 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
   return (
     <main className="bg-[#F8FAFC] min-h-screen relative overflow-x-hidden">
 
-      {/* Background atmosphere */}
-      <div
-        className="fixed inset-0 z-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(circle at 80% 20%, rgba(26,82,118,0.06) 0%, transparent 50%), radial-gradient(circle at 20% 80%, rgba(26,82,118,0.12) 0%, transparent 50%)',
-        }}
-      />
-
-      <div className="relative z-20 pt-[clamp(120px,15vh,180px)]">
+      <div className="relative z-20 pt-[clamp(104px,12vh,132px)]">
 
         {/* ── Hero ──────────────────────────────────────────────────────── */}
-        <div className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2rem,5vw,4rem)]">
+        <div className="px-[clamp(1rem,5vw,4rem)] py-[clamp(1.25rem,3vw,2rem)]">
           <div className="max-w-[1440px] mx-auto">
             {/* Breadcrumb */}
-            <div className="flex gap-2.5 items-center mb-6">
+            <div className="flex gap-2.5 items-center mb-4">
               <Link href="/" className="text-[10px] text-[#64748b] font-sans tracking-[0.15em] uppercase no-underline hover:text-[#1A5276] transition-colors">
                 Home
               </Link>
@@ -224,24 +235,21 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
             </div>
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-              <span className="text-[10px] tracking-[0.12em] uppercase text-[#1C1C1E] font-bold inline-block border border-black/10 rounded-full px-4 py-2 mb-5">
-                Boutique Collection
-              </span>
               <h1
                 style={{ fontFamily: 'Inter, sans-serif' }}
-                className="font-bold text-[clamp(2.2rem,5vw,4rem)] text-[#1C1C1E] leading-[1.05] mb-5 tracking-[-0.04em]"
+                className="font-bold text-[clamp(2rem,4vw,3.25rem)] text-[#1C1C1E] leading-[1.05] mb-3 tracking-[-0.04em]"
               >
                 The Collection.<br />
                 <em style={{ color: '#1A5276', fontStyle: 'normal' }}>Made to Measure.</em>
               </h1>
               <p className="text-[#64748b] text-[clamp(14px,1.2vw,16px)] font-light leading-[1.8] max-w-[520px]" style={{ fontFamily: 'Inter, sans-serif' }}>
-                Every piece is engineered to order. Heritage craftsmanship meets modern silhouettes — garments that project authority and timeless style.
+                Tailored pieces made to your measurements, alongside ready-to-wear essentials. Heritage craftsmanship meets modern silhouettes.
               </p>
 
               {/* Digital Stylist Banner Trigger */}
               <div 
-                onClick={() => setIsQuizOpen(true)}
-                className="mt-8 flex items-center justify-between bg-white border border-[#1A5276]/20 rounded-xl px-6 py-4 cursor-pointer hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group max-w-[520px]"
+                onClick={() => { trackEvent('ai_stylist_open', { page_path: '/shop' }); setIsQuizOpen(true); }}
+                className="mt-5 flex items-center justify-between bg-white border border-[#1A5276]/20 rounded-xl px-6 py-4 cursor-pointer hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group max-w-[520px]"
               >
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 rounded-full bg-[#1A5276]/10 flex items-center justify-center text-[#1A5276] group-hover:bg-[#1A5276] group-hover:text-white transition-colors duration-300">
@@ -455,8 +463,25 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
                   )}
                 </>
               ) : (
-                <div className="text-center py-24 text-[#94a3b8] font-sans tracking-widest text-sm uppercase">
-                  No products found matching your criteria.
+                <div className="text-center py-20 px-6 bg-white border border-black/5 rounded-2xl">
+                  <h2 className="text-[#1C1C1E] font-sans text-xl font-bold mb-3">No pieces match that selection</h2>
+                  <p className="text-[#64748b] font-sans text-sm leading-relaxed max-w-md mx-auto mb-8">
+                    View the full collection, or speak to the Business team about corporate uniforms and executive wear.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    <button
+                      onClick={clearFilters}
+                      className="px-6 py-3 rounded-lg bg-[#1A5276] text-white text-[11px] tracking-[0.15em] uppercase font-bold hover:bg-[#154360] transition-colors"
+                    >
+                      View all pieces
+                    </button>
+                    <Link
+                      href="/services/business?from=shop-empty"
+                      className="px-6 py-3 rounded-lg border border-[#1A5276]/30 text-[#1A5276] text-[11px] tracking-[0.15em] uppercase font-bold no-underline hover:bg-[#1A5276] hover:text-white transition-colors"
+                    >
+                      Business services
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>
@@ -468,7 +493,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
 
       {/* Floating Action Button for Stylist */}
       <button
-        onClick={() => setIsQuizOpen(true)}
+        onClick={() => { trackEvent('ai_stylist_open', { page_path: '/shop' }); setIsQuizOpen(true); }}
         className="fixed bottom-6 right-6 z-[100] bg-[#1A5276] hover:bg-[#154360] text-white p-4 rounded-full shadow-2xl hover:scale-105 transition-all duration-300 group flex items-center justify-center border-2 border-white/20"
         title="AI Digital Stylist"
       >
@@ -617,6 +642,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            trackEvent('add_to_cart', { page_path: '/shop', item_name: product.name, source: 'quick_add' });
             useQuickViewStore.getState().openQuickView(product);
           }}
         >

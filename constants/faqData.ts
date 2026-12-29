@@ -305,7 +305,7 @@ export const FAQ_DATA: FAQItem[] = [
       'Hardware & Seam Servicing: Complimentary re-attachment of horn buttons, pocket bar-tacking, and lining touch-ups.',
       'Artisan Steam Re-shaping: Complimentary re-pressing that preserves the natural roll of the floating lapels without flattening the chest architecture.',
     ],
-    keywords: ['suit alterations Lagos', 'suit maintenance Nigeria', 'lifetime suit repair Lagos', 'free suit adjustments'],
+    keywords: ['suit alterations Lagos', 'suit maintenance Nigeria', 'free suit adjustments'],
   },
   {
     id: 'bespoke-number-of-fittings',

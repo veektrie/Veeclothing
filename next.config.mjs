@@ -3,6 +3,16 @@ import withPWAInit from '@ducanh2912/next-pwa';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   trailingSlash: false,
+  async redirects() {
+    return [
+      {
+        source: '/shop',
+        has: [{ type: 'query', key: 'category', value: 'corporate' }],
+        destination: '/services/business?from=corporate-shop',
+        permanent: false,
+      },
+    ];
+  },
   compiler: {
     styledComponents: true,
   },

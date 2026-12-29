@@ -106,7 +106,7 @@ export default function NotFound() {
               {[
                 { label: "Bespoke Suits", href: "/shop?category=bespoke" },
                 { label: "Kaftans", href: "/shop?category=kaftan" },
-                { label: "Corporate", href: "/shop?category=corporate" },
+                { label: "Corporate", href: "/services/business?from=corporate-shop" },
                 { label: "Blog", href: "/blog" },
               ].map((link) => (
                 <Link

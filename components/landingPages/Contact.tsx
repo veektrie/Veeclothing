@@ -281,7 +281,7 @@ const Contact = () => {
             {[
               { icon: <FaFacebookF />, href: 'https://facebook.com/veeclothingcompany' },
               { icon: <FaInstagram />, href: 'https://instagram.com/veeclothingcompany' },
-              { icon: <FaWhatsapp />,  href: 'https://wa.me/c/2348103031020' },
+              { icon: <FaWhatsapp />,  href: 'https://wa.me/2348103031020?text=Hello%2C%20I%27d%20like%20to%20speak%20with%20a%20tailor%20about%20a%20commission.' },
             ].map((s, i) => (
               <Link key={i} href={s.href} target="_blank" rel="noopener noreferrer">
                 <div className="social-icon-luxury">{s.icon}</div>
