@@ -151,7 +151,7 @@ export const FAQ_DATA: FAQItem[] = [
     category: 'corporate',
     categoryLabel: 'Corporate & B2B',
     question: 'Do you design custom uniforms tailored to specific industries like banking, hospitality, energy, and tech?',
-    shortAnswer: 'Yes. We engineer industry-tailored wardrobes specifically calibrated to organizational contexts—including sharp formal suiting for finance, elegant front-of-house attire for luxury hotels, robust professional wear for energy firms, and elevated smart-casual apparel for tech teams.',
+    shortAnswer: 'Yes. We engineer industry-tailored wardrobes specifically calibrated to organizational contexts, including sharp formal suiting for finance, elegant front-of-house attire for luxury hotels, robust professional wear for energy firms, and elevated smart-casual apparel for tech teams.',
     detailedAnswer: [
       'Banking & Finance: Conservative single and double-breasted navy and charcoal suits, tailored skirts, and wrinkle-resistant pinpoint oxford shirts.',
       'Luxury Hospitality: Concierge frock coats, front-desk tunics, and dining room waistcoats featuring spill-resistant, stain-guard cloth finishes.',
@@ -201,7 +201,7 @@ export const FAQ_DATA: FAQItem[] = [
   },
 
   // ═════════════════════════════════════════════════════════════════
-  // ─── CATEGORY 2: BESPOKE COMMISSIONS — B2C (12 Questions) ───────
+  // ─── CATEGORY 2: BESPOKE COMMISSIONS, B2C (12 Questions) ───────
   // ═════════════════════════════════════════════════════════════════
   {
     id: 'bespoke-commission-process',
@@ -351,7 +351,7 @@ export const FAQ_DATA: FAQItem[] = [
     category: 'bespoke',
     categoryLabel: 'Bespoke Commissions',
     question: 'What happens if my body weight or physique changes between the initial fitting and final delivery?',
-    shortAnswer: 'All Vee Clothing garments are engineered with generous internal cloth inlays—typically 1.5 to 2 inches inside the side seams, center back, and trouser waistband—allowing effortless adjustments if your weight shifts during or after construction.',
+    shortAnswer: 'All Vee Clothing garments are engineered with generous internal cloth inlays, typically 1.5 to 2 inches inside the side seams, center back, and trouser waistband, allowing effortless adjustments if your weight shifts during or after construction.',
     detailedAnswer: [
       'Structural Inlays: Unlike fast-fashion garments cut with zero margin, bespoke tailoring incorporates built-in fabric allowances for future adjustments.',
       'Active Fitting Adjustments: If you lose or gain muscle/weight before final delivery, we reshape the waist and drape at the basted stage with zero structural penalty.',

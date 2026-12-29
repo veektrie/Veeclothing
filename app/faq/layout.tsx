@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export default function FAQLayout({ children }: { children: React.ReactNode }) {
-  // Construct Schema.org FAQPage structured data for all 26 questions
+  // Construct Schema.org FAQPage structured data from the same data the page renders
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',

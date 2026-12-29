@@ -1,13 +1,19 @@
-
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, Calendar, ArrowLeft, Share2 } from "lucide-react";
-import BlogNav from "@/components/BlogNav";
 import { client } from "@/lib/sanity";
 import { groq } from "next-sanity";
 import { PortableText } from "@portabletext/react";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import Button from "@/components/redesign/Button";
+import { PageHeader } from "@/components/redesign/PageParts";
+import { VEE_WHATSAPP_CHAT } from "@/lib/design-tokens";
 
+/*
+ * Journal article. Every field comes from the Sanity post: title, category,
+ * author, date and body. Nothing is invented here. If a field is empty in
+ * Sanity, it does not render.
+ */
 const singleArticleQuery = groq`*[_type == "blog" && slug.current == $slug][0] {
   _id,
   title,
@@ -20,28 +26,53 @@ const singleArticleQuery = groq`*[_type == "blog" && slug.current == $slug][0] {
   "readTime": string(round(length(pt::text(content)) / 1000) + 1) + " min read"
 }`;
 
-import { Metadata } from 'next';
-
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
   const { slug } = await params;
-  const article = await client.fetch(groq`*[_type == "blog" && slug.current == $slug][0] { title, "excerpt": array::join(string::split((pt::text(content)), "")[0..160], "") }`, { slug });
+  const article = await client.fetch(
+    groq`*[_type == "blog" && slug.current == $slug][0] { title, "excerpt": array::join(string::split((pt::text(content)), "")[0..160], "") }`,
+    { slug }
+  );
 
   if (!article) return { title: "Article Not Found | Vee Clothing" };
 
   return {
     title: `${article.title} | The Journal | Vee Clothing`,
-    description: article.excerpt || `Read ${article.title} on the Vee Clothing Company journal.`,
+    description:
+      article.excerpt ||
+      `Read ${article.title} on the Vee Clothing Company journal.`,
     alternates: {
-      canonical: `/blog/${slug}`,
+      canonical: `https://www.veeclothingcompany.com/blog/${slug}`,
     },
     openGraph: {
       title: `${article.title} | Vee Clothing`,
       description: article.excerpt,
-    }
+      url: `https://www.veeclothingcompany.com/blog/${slug}`,
+    },
   };
 }
 
-export default async function JournalArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+/** Fixed time zone, so the server prints the same date for every reader. */
+function formatDate(dateString?: string | null) {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "Africa/Lagos",
+  });
+}
+
+export default async function JournalArticlePage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   const article = await client.fetch(singleArticleQuery, { slug });
 
@@ -49,30 +80,67 @@ export default async function JournalArticlePage({ params }: { params: Promise<{
     notFound();
   }
 
-  const formattedDate = article.publishedAt
-    ? new Date(article.publishedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-    : '';
+  const formattedDate = formatDate(article.publishedAt);
+  const meta = [
+    article.category,
+    article.author ? `By ${article.author}` : null,
+    formattedDate || null,
+    article.readTime,
+  ].filter(Boolean) as string[];
 
   const ptComponents = {
     block: {
-      h1: ({ children }: any) => <h1 className="font-inter text-3xl md:text-5xl font-extrabold text-[#1C1C1E] mt-12 mb-6 leading-tight tracking-tight">{children}</h1>,
-      h2: ({ children }: any) => <h2 className="font-inter text-2xl md:text-3xl font-bold text-[#1C1C1E] mt-10 mb-4 leading-tight tracking-tight">{children}</h2>,
-      h3: ({ children }: any) => <h3 className="font-inter text-xl md:text-2xl font-bold text-[#1C1C1E] mt-8 mb-3">{children}</h3>,
-      normal: ({ children }: any) => <p className="font-inter text-base md:text-lg text-slate-600 leading-relaxed mb-6">{children}</p>,
+      h1: ({ children }: any) => (
+        <h2 className="mt-10 mb-4 text-2xl font-bold leading-tight tracking-tight text-vee-charcoal md:text-3xl">
+          {children}
+        </h2>
+      ),
+      h2: ({ children }: any) => (
+        <h2 className="mt-10 mb-4 text-2xl font-bold leading-tight tracking-tight text-vee-charcoal md:text-3xl">
+          {children}
+        </h2>
+      ),
+      h3: ({ children }: any) => (
+        <h3 className="mt-8 mb-3 text-xl font-bold leading-tight text-vee-charcoal md:text-2xl">
+          {children}
+        </h3>
+      ),
+      normal: ({ children }: any) => (
+        <p className="mb-6 text-base leading-relaxed text-vee-slate-700 dark:text-vee-line md:text-lg">
+          {children}
+        </p>
+      ),
       blockquote: ({ children }: any) => (
-        <blockquote className="border-l-4 border-navy pl-6 my-10 font-cormorant text-xl md:text-2xl italic text-[#1C1C1E] leading-relaxed">
+        <blockquote className="my-10 border-l-4 border-vee-navy pl-6 text-xl leading-relaxed text-vee-charcoal dark:text-white md:text-2xl">
           {children}
         </blockquote>
       ),
     },
     list: {
-      bullet: ({ children }: any) => <ul className="pl-6 mb-6 list-disc space-y-2 text-slate-600 text-base md:text-lg font-inter">{children}</ul>,
-      number: ({ children }: any) => <ol className="pl-6 mb-6 list-decimal space-y-2 text-slate-600 text-base md:text-lg font-inter">{children}</ol>,
+      bullet: ({ children }: any) => (
+        <ul className="mb-6 list-disc space-y-2 pl-6 text-base text-vee-slate-700 dark:text-vee-line md:text-lg">
+          {children}
+        </ul>
+      ),
+      number: ({ children }: any) => (
+        <ol className="mb-6 list-decimal space-y-2 pl-6 text-base text-vee-slate-700 dark:text-vee-line md:text-lg">
+          {children}
+        </ol>
+      ),
     },
     marks: {
-      strong: ({ children }: any) => <strong className="font-bold text-[#1C1C1E]">{children}</strong>,
+      strong: ({ children }: any) => (
+        <strong className="font-bold text-vee-charcoal dark:text-white">
+          {children}
+        </strong>
+      ),
       link: ({ value, children }: any) => (
-        <a href={value?.href} target="_blank" rel="noreferrer" className="text-[#D4AF37] underline underline-offset-4 decoration-[#D4AF37]/30 hover:decoration-[#D4AF37] transition-all font-semibold">
+        <a
+          href={value?.href}
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold text-vee-navy underline underline-offset-4 hover:text-vee-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:text-vee-line"
+        >
           {children}
         </a>
       ),
@@ -80,80 +148,71 @@ export default async function JournalArticlePage({ params }: { params: Promise<{
   };
 
   return (
-    <main className="bg-[#F8FAFC] min-h-screen overflow-x-hidden">
+    <main className="min-h-screen overflow-x-hidden bg-white">
+      <div className="pt-[clamp(104px,12vh,132px)]">
+        <PageHeader
+          crumb="The Journal"
+          title={article.title}
+          subline={meta.join(" · ")}
+        />
 
-      <BlogNav />
+        <article className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 lg:py-14">
+          {article.image ? (
+            <div className="relative mb-10 aspect-video w-full overflow-hidden rounded-vee bg-vee-wash dark:bg-white/5">
+              <Image
+                src={article.image}
+                alt={article.title}
+                fill
+                priority
+                className="object-cover"
+                sizes="(max-width: 800px) 100vw, 800px"
+              />
+            </div>
+          ) : null}
 
-      {/* Hero area */}
-      <div className="bg-navy pt-[clamp(8rem,15vw,10rem)] pb-16 md:pb-24 px-6 md:px-8 text-center">
-        <div className="max-w-[800px] mx-auto">
-          <h1 className="font-inter text-3xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight text-white mb-8">
-            {article.title}
-          </h1>
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 pt-8 border-t border-white/10">
-            {article.author && (
-              <span className="font-inter text-[11px] md:text-xs text-white/70 font-bold uppercase tracking-widest">
-                By {article.author}
-              </span>
-            )}
-            <span className="flex items-center gap-2 font-inter text-[11px] md:text-xs text-white/50 font-medium uppercase tracking-widest">
-              <Calendar size={12} className="opacity-50" />
-              {formattedDate}
-            </span>
-            <span className="flex items-center gap-2 font-inter text-[11px] md:text-xs text-white/50 font-medium uppercase tracking-widest">
-              <Clock size={12} className="opacity-50" />
-              {article.readTime}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Article body */}
-      <article className="max-w-[800px] mx-auto px-6 md:px-8 py-12 md:py-20">
-
-        {/* Featured Image */}
-        {article.image && (
-          <div className="relative w-full aspect-video mb-12 md:mb-16 rounded-[24px] md:rounded-[32px] overflow-hidden bg-blue-50 shadow-2xl shadow-navy/5">
-            <Image 
-              src={article.image} 
-              alt={article.title} 
-              fill 
-              className="object-cover" 
-              priority 
-              sizes="(max-width: 800px) 100vw, 800px"
-            />
-          </div>
-        )}
-
-        {/* Content */}
-        <div className="prose prose-slate prose-lg max-w-none">
           {article.content ? (
             <PortableText value={article.content} components={ptComponents} />
           ) : (
-            <p className="font-inter text-slate-400 italic">No content available for this article.</p>
-          )}
-        </div>
-
-        {/* Footer CTA */}
-        <div className="mt-20 md:mt-32 pt-16 md:pt-24 border-t border-black/[0.06]">
-          <div className="bg-navy rounded-[32px] md:rounded-[48px] p-8 md:p-16 text-center shadow-2xl shadow-navy/20 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-110 transition-transform duration-700"></div>
-            
-            <h3 className="font-inter text-2xl md:text-4xl font-extrabold tracking-tight text-white mb-4 relative z-10">
-              Ready to elevate your wardrobe?
-            </h3>
-            <p className="font-inter text-sm md:text-base text-white/60 mb-10 max-w-md mx-auto leading-relaxed relative z-10">
-              From bespoke commissions to corporate uniforms — Vee Clothing brings your vision to life with artisan precision.
+            <p className="text-base text-vee-slate-600 dark:text-vee-line">
+              No content available for this article.
             </p>
-            <Link href="/#consultation" className="relative z-10 inline-block">
-              <button className="bg-white text-navy border-none px-10 py-5 rounded-full font-inter font-bold text-[11px] md:text-xs uppercase tracking-[0.2em] hover:scale-105 transition-all shadow-xl shadow-black/10 flex items-center gap-3 group/btn">
-                Book a Consultation
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="transition-transform group-hover/btn:translate-x-1"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-              </button>
+          )}
+
+          <div className="mt-14 border-t border-vee-line-soft pt-8 dark:border-white/10">
+            <Link
+              href="/blog"
+              className="inline-flex min-h-[44px] items-center rounded-vee text-sm font-semibold text-vee-navy underline underline-offset-4 hover:text-vee-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:text-vee-line dark:hover:text-white"
+            >
+              Back to the journal
             </Link>
           </div>
-        </div>
-      </article>
+        </article>
+
+        <section aria-labelledby="article-cta-heading" className="bg-vee-navy-deep text-white">
+          <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+            <h2
+              id="article-cta-heading"
+              className="max-w-2xl text-2xl font-bold leading-tight tracking-tight lg:text-3xl"
+            >
+              Have a piece in mind?
+            </h2>
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-vee-line">
+              Tell us what you would like made, for yourself or for your team.
+              We reply on WhatsApp.
+            </p>
+            <div className="mt-6">
+              <Button
+                href={VEE_WHATSAPP_CHAT}
+                external
+                variant="inverse"
+                data-analytics-position="journal-article"
+              >
+                Start a commission on WhatsApp
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
   );
-}
+}
