@@ -1,51 +1,55 @@
 export default function Loading() {
-    return (
-        <main className="bg-[#F8FAFC] min-h-screen relative font-sans overflow-x-hidden pt-[clamp(100px,12vh,140px)] pb-24">
-            <div className="max-w-[1440px] mx-auto px-[clamp(1.5rem,5vw,4rem)] relative z-20">
-                {/* Back Button Skeleton */}
-                <div className="w-32 h-4 bg-black/5 animate-pulse rounded-full mb-8"></div>
+  return (
+    <main className="min-h-screen overflow-x-hidden bg-white" aria-busy="true">
+      <div className="mx-auto w-full max-w-7xl px-5 pb-16 pt-[clamp(104px,12vh,132px)] sm:px-8 lg:px-10">
+        {/* Breadcrumb skeleton */}
+        <div className="mb-8 h-4 w-48 animate-pulse rounded-vee bg-vee-wash" />
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
-                    {/* Left: Image Skeleton */}
-                    <div className="relative w-full aspect-[3/4] bg-white rounded-[2rem] overflow-hidden border border-black/[0.05] shadow-sm p-4">
-                        <div className="w-full h-full bg-black/5 animate-pulse rounded-[1.5rem]"></div>
-                    </div>
-
-                    {/* Right: Details Skeleton */}
-                    <div className="flex flex-col py-4 lg:py-8">
-                        <div className="w-24 h-4 bg-black/5 animate-pulse rounded-full mb-4"></div>
-                        <div className="w-3/4 h-12 bg-black/5 animate-pulse rounded-full mb-4"></div>
-                        <div className="w-1/3 h-8 bg-black/5 animate-pulse rounded-full mb-8"></div>
-                        
-                        <div className="w-full h-4 bg-black/5 animate-pulse rounded-full mb-3"></div>
-                        <div className="w-5/6 h-4 bg-black/5 animate-pulse rounded-full mb-3"></div>
-                        <div className="w-4/6 h-4 bg-black/5 animate-pulse rounded-full mb-12"></div>
-
-                        {/* Colors Skeleton */}
-                        <div className="mb-8">
-                            <div className="w-16 h-4 bg-black/5 animate-pulse rounded-full mb-4"></div>
-                            <div className="flex gap-3">
-                                {[1, 2, 3, 4].map(i => (
-                                    <div key={i} className="w-10 h-10 bg-black/5 animate-pulse rounded-full"></div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Sizes Skeleton */}
-                        <div className="mb-12">
-                            <div className="w-16 h-4 bg-black/5 animate-pulse rounded-full mb-4"></div>
-                            <div className="flex gap-3">
-                                {[1, 2, 3, 4, 5].map(i => (
-                                    <div key={i} className="w-14 h-10 bg-black/5 animate-pulse rounded-lg"></div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Button Skeleton */}
-                        <div className="w-full h-16 bg-black/5 animate-pulse rounded-xl"></div>
-                    </div>
-                </div>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+          {/* Gallery skeleton */}
+          <div className="flex flex-col gap-4">
+            <div className="aspect-[4/5] w-full animate-pulse rounded-vee border border-vee-line-soft bg-vee-wash" />
+            <div className="flex gap-3">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="aspect-[4/5] w-20 shrink-0 animate-pulse rounded-vee bg-vee-wash-soft"
+                />
+              ))}
             </div>
-        </main>
-    );
+          </div>
+
+          {/* Details skeleton */}
+          <div className="flex flex-col">
+            <div className="mb-2 h-4 w-24 animate-pulse rounded-vee bg-vee-wash" />
+            <div className="mb-4 h-10 w-3/4 animate-pulse rounded-vee bg-vee-wash" />
+            <div className="mb-6 h-8 w-32 animate-pulse rounded-vee bg-vee-wash" />
+            <div className="mb-2 h-4 w-full animate-pulse rounded-vee bg-vee-wash-soft" />
+            <div className="mb-2 h-4 w-5/6 animate-pulse rounded-vee bg-vee-wash-soft" />
+            <div className="mb-8 h-4 w-4/6 animate-pulse rounded-vee bg-vee-wash-soft" />
+
+            <div className="mb-3 h-4 w-24 animate-pulse rounded-vee bg-vee-wash" />
+            <div className="mb-8 flex gap-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-11 w-11 animate-pulse rounded-vee bg-vee-wash" />
+              ))}
+            </div>
+
+            <div className="mb-3 h-4 w-16 animate-pulse rounded-vee bg-vee-wash" />
+            <div className="mb-8 flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-11 w-14 animate-pulse rounded-vee bg-vee-wash" />
+              ))}
+            </div>
+
+            <div className="mb-8 h-24 w-full animate-pulse rounded-vee bg-vee-wash-soft" />
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="h-[52px] flex-1 animate-pulse rounded-vee bg-vee-wash" />
+              <div className="h-[52px] flex-1 animate-pulse rounded-vee bg-vee-wash" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
 }

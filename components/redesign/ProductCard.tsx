@@ -8,6 +8,10 @@ export type ProductCardProps = {
   priceLabel: string;
   /** One plain fit line, for example "Cut to your measurements". */
   fitLine?: string;
+  /** Optional plain tag label from Sanity, shown as a rectangle on the photo. */
+  tag?: string;
+  /** Optional real product description from Sanity. Nothing renders without it. */
+  description?: string;
   imageSrc?: string;
   imageAlt?: string;
   /** Optional quick view action. Fires the caller's handler only. */
@@ -15,14 +19,16 @@ export type ProductCardProps = {
 };
 
 /**
- * Redesign product card. Photograph first, name, fit line, price.
- * Prices and images come from Sanity in the page tranches.
+ * Redesign product card. Photograph first, name, description, fit line, price.
+ * Prices, tags, descriptions and images come from Sanity in the page tranches.
  */
 export default function ProductCard({
   name,
   href,
   priceLabel,
   fitLine,
+  tag,
+  description,
   imageSrc,
   imageAlt,
   onQuickView,
@@ -44,6 +50,11 @@ export default function ProductCard({
               Photograph to come
             </div>
           )}
+          {tag ? (
+            <span className="absolute left-3 top-3 rounded-vee bg-vee-navy-deep px-2 py-1 text-xs font-semibold text-white">
+              {tag}
+            </span>
+          ) : null}
         </div>
       </Link>
       <div className="flex flex-1 flex-col gap-1 px-4 py-4">
@@ -52,6 +63,9 @@ export default function ProductCard({
             {name}
           </Link>
         </h3>
+        {description ? (
+          <p className="line-clamp-2 text-sm leading-relaxed text-vee-slate-600">{description}</p>
+        ) : null}
         {fitLine ? (
           <p className="text-sm leading-relaxed text-vee-slate-600">{fitLine}</p>
         ) : null}
