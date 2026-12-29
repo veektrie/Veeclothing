@@ -1,42 +1,55 @@
 export default function Loading() {
-    return (
-        <main className="bg-[#F8FAFC] min-h-screen relative overflow-x-hidden pt-[clamp(100px,12vh,140px)] pb-24">
-            <div className="max-w-[1440px] mx-auto px-[clamp(1rem,5vw,4rem)]">
-                {/* Header Skeleton */}
-                <div className="flex flex-col items-center justify-center text-center mb-16 relative z-10">
-                    <div className="w-32 h-6 bg-black/5 animate-pulse rounded-full mb-6"></div>
-                    <div className="w-64 h-12 bg-black/5 animate-pulse rounded-full mb-4"></div>
-                    <div className="w-96 h-4 bg-black/5 animate-pulse rounded-full"></div>
-                </div>
+  return (
+    <main className="min-h-screen overflow-x-hidden bg-white" aria-busy="true">
+      <div className="pt-[clamp(104px,12vh,132px)]">
+        {/* Header band skeleton */}
+        <div className="bg-vee-navy-deep">
+          <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+            <div className="mb-4 h-4 w-28 animate-pulse rounded-vee bg-white/20" />
+            <div className="h-10 w-64 max-w-full animate-pulse rounded-vee bg-white/20" />
+            <div className="mt-3 h-4 w-full max-w-xl animate-pulse rounded-vee bg-white/20" />
+            <div className="mt-3 h-4 w-40 animate-pulse rounded-vee bg-white/20" />
+          </div>
+        </div>
 
-                {/* Filters Skeleton */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pt-8">
-                    <div className="flex gap-3 overflow-x-hidden">
-                        {[1, 2, 3, 4, 5].map(i => (
-                            <div key={i} className="w-24 h-10 bg-black/5 animate-pulse rounded-full"></div>
-                        ))}
-                    </div>
-                    <div className="w-full max-w-[300px] h-10 bg-black/5 animate-pulse rounded-full"></div>
+        {/* Toolbar skeleton */}
+        <div className="border-b border-vee-line-soft">
+          <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-5 py-3 sm:px-8 lg:px-10">
+            <div className="h-5 w-44 animate-pulse rounded-vee bg-vee-wash" />
+            <div className="ml-auto h-11 w-32 animate-pulse rounded-vee bg-vee-wash" />
+          </div>
+        </div>
+
+        {/* Filters and grid skeleton */}
+        <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+          <div className="flex flex-col gap-8 lg:flex-row lg:gap-10">
+            <div className="hidden w-60 shrink-0 flex-col gap-6 lg:flex">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i}>
+                  <div className="mb-2 h-4 w-20 animate-pulse rounded-vee bg-vee-wash" />
+                  <div className="h-11 w-full animate-pulse rounded-vee bg-vee-wash-soft" />
+                  <div className="mt-2 h-11 w-full animate-pulse rounded-vee bg-vee-wash-soft" />
                 </div>
-                
-                {/* Grid Skeleton */}
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-[clamp(1rem,3vw,2.5rem)] pt-8">
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
-                        <div key={i} className="bg-white rounded-[24px] overflow-hidden border border-black/[0.06] shadow-sm">
-                            <div className="aspect-[3/4] bg-black/5 animate-pulse"></div>
-                            <div className="p-8 flex flex-col gap-3">
-                                <div className="w-3/4 h-6 bg-black/5 animate-pulse rounded-full"></div>
-                                <div className="w-full h-4 bg-black/5 animate-pulse rounded-full mt-2"></div>
-                                <div className="w-2/3 h-4 bg-black/5 animate-pulse rounded-full mb-4"></div>
-                                <div className="flex justify-between items-center mt-auto pt-4 border-t border-black/5">
-                                    <div className="w-20 h-6 bg-black/5 animate-pulse rounded-full"></div>
-                                    <div className="w-8 h-8 bg-black/5 animate-pulse rounded-full"></div>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
+              ))}
             </div>
-        </main>
-    );
+            <div className="grid flex-1 grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div
+                  key={i}
+                  className="overflow-hidden rounded-vee border border-vee-line-soft bg-white"
+                >
+                  <div className="aspect-[4/5] animate-pulse bg-vee-wash" />
+                  <div className="flex flex-col gap-2 px-4 py-4">
+                    <div className="h-5 w-3/4 animate-pulse rounded-vee bg-vee-wash" />
+                    <div className="h-4 w-full animate-pulse rounded-vee bg-vee-wash-soft" />
+                    <div className="mt-2 h-5 w-20 animate-pulse rounded-vee bg-vee-wash" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
 }

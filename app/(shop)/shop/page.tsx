@@ -19,8 +19,8 @@ const shopQuery = groq`*[_type == "product"] | order(_createdAt desc) {
 }`;
 
 export const metadata = {
-  title: "The Collection | Bespoke Tailoring & Luxury Menswear | Vee Clothing",
-  description: "Explore our collection of precision-engineered executive suits, premium kaftans, and bespoke agbadas. Handcrafted in Lagos for the discerning gentleman.",
+  title: "The Collection | Vee Clothing Company",
+  description: "Browse the Vee Clothing Company collection. See the price, sizes and colours for each piece, and message us on WhatsApp about a commission.",
   alternates: {
     canonical: '/shop',
   },
@@ -32,7 +32,7 @@ export default async function ShopPage() {
   const products = correctProductDescriptions(await client.fetch(shopQuery));
 
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white flex items-center justify-center">Loading Shop...</div>}>
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-vee-cream text-sm text-vee-slate-700">Loading the collection...</div>}>
       <ShopClient initialProducts={products} />
     </Suspense>
   );

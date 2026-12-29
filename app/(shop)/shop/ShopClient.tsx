@@ -1,15 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useQuickViewStore } from '@/store/useQuickViewStore';
 import { useCurrencyStore } from '@/store/useCurrencyStore';
 import RecentlyViewed from '@/components/RecentlyViewed';
-import { ChevronDown, Search, SlidersHorizontal, X, Sparkles, ArrowRight, Wand2 } from 'lucide-react';
+import { ChevronDown, Search, SlidersHorizontal, X, Sparkles } from 'lucide-react';
 import StyleQuiz from '@/components/StyleQuiz';
+import ProductCard from '@/components/redesign/ProductCard';
+import Button from '@/components/redesign/Button';
+import { VEE_WHATSAPP_CHAT } from '@/lib/design-tokens';
 import { trackEvent } from '@/lib/analytics';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -25,6 +26,17 @@ interface Product {
   src?: string;
   sizes?: string[];
   colors?: { name: string; hex: string }[];
+}
+
+type SortOrder = 'featured' | 'price_asc' | 'price_desc';
+
+interface FilterState {
+  category: string;
+  search: string;
+  color: string;
+  size: string;
+  maxPrice: number | null;
+  sort: SortOrder;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -56,10 +68,50 @@ function formatCategoryLabel(cat: string): string {
   return map[cat] ?? cat.charAt(0).toUpperCase() + cat.slice(1);
 }
 
+/** Unique colours from real product data, with piece counts. */
+function extractColors(products: Product[]): { name: string; hex: string; count: number }[] {
+  const map = new Map<string, { name: string; hex: string; count: number }>();
+  products.forEach((p) => {
+    const seen = new Set<string>();
+    (p.colors ?? []).forEach((c) => {
+      if (!c?.name) return;
+      const key = c.name.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      const existing = map.get(key);
+      if (existing) existing.count += 1;
+      else map.set(key, { name: c.name, hex: c.hex || '#1A5276', count: 1 });
+    });
+  });
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', '4XL'];
+
+/** Unique sizes from real product data, with piece counts. */
+function extractSizes(products: Product[]): { name: string; count: number }[] {
+  const map = new Map<string, number>();
+  products.forEach((p) => {
+    new Set(p.sizes ?? []).forEach((s) => {
+      if (s) map.set(s, (map.get(s) ?? 0) + 1);
+    });
+  });
+  return Array.from(map.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => {
+      const rankA = SIZE_ORDER.indexOf(a.name.toUpperCase());
+      const rankB = SIZE_ORDER.indexOf(b.name.toUpperCase());
+      if (rankA !== -1 || rankB !== -1) {
+        return (rankA === -1 ? SIZE_ORDER.length : rankA) - (rankB === -1 ? SIZE_ORDER.length : rankB);
+      }
+      return a.name.localeCompare(b.name, undefined, { numeric: true });
+    });
+}
+
 /**
  * Round-Robin / Curated Mix interleaving.
  * Groups products by category then flattens one-from-each cyclically.
- * Fills the first PAGE_SIZE slots — remaining products are in original order.
+ * Fills the first PAGE_SIZE slots. Remaining products are in original order.
  */
 function curatedInterleave(products: Product[], limit: number): Product[] {
   if (products.length === 0) return [];
@@ -94,16 +146,9 @@ function curatedInterleave(products: Product[], limit: number): Product[] {
   return [...interleaved, ...rest];
 }
 
-const getTagColor = (tag: string) => {
-  switch (tag?.toUpperCase()) {
-    case 'LIMITED': return '#C0392B';
-    default: return '#1A5276';
-  }
-};
-
 const PAGE_SIZE = 12;
 
-/** #10 — Trigger a subtle haptic pulse on supported mobile browsers */
+/** Trigger a subtle haptic pulse on supported mobile browsers */
 function haptic(ms = 10) {
   if (typeof window !== 'undefined' && 'vibrate' in navigator) {
     navigator.vibrate(ms);
@@ -116,29 +161,68 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const convert = useCurrencyStore((s) => s.convert);
+
+  // Real price bounds from the fetched products, in naira.
+  const priceBounds = useMemo(() => {
+    const prices = initialProducts.map((p) => p.price ?? 0).filter((v) => v > 0);
+    if (prices.length === 0) return { min: 0, max: 0 };
+    return { min: Math.min(...prices), max: Math.max(...prices) };
+  }, [initialProducts]);
 
   // Read URL params for SEO-friendly state
   const urlCategory = searchParams?.get('category') ?? 'all';
   const urlSearch = searchParams?.get('search') ?? '';
   const urlPage = parseInt(searchParams?.get('page') ?? '1', 10);
+  const urlColor = searchParams?.get('color') ?? '';
+  const urlSize = searchParams?.get('size') ?? '';
+  const urlMaxPriceRaw = parseInt(searchParams?.get('maxPrice') ?? '', 10);
+  const urlSortRaw = searchParams?.get('sort') ?? 'featured';
 
   const [activeCategory, setActiveCategory] = useState<string>(urlCategory);
   const [searchQuery, setSearchQuery] = useState<string>(urlSearch);
-  const [sortOrder, setSortOrder] = useState<'featured' | 'price_asc' | 'price_desc'>('featured');
-  const [visibleCount, setVisibleCount] = useState<number>(urlPage * PAGE_SIZE);
+  const [activeColor, setActiveColor] = useState<string>(urlColor);
+  const [activeSize, setActiveSize] = useState<string>(urlSize);
+  const [maxPrice, setMaxPrice] = useState<number | null>(
+    Number.isFinite(urlMaxPriceRaw) && urlMaxPriceRaw > 0 ? urlMaxPriceRaw : null
+  );
+  const [sortOrder, setSortOrder] = useState<SortOrder>(
+    urlSortRaw === 'price_asc' || urlSortRaw === 'price_desc' ? urlSortRaw : 'featured'
+  );
+  const [visibleCount, setVisibleCount] = useState<number>(
+    (Number.isFinite(urlPage) && urlPage > 0 ? urlPage : 1) * PAGE_SIZE
+  );
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [filterVersion, setFilterVersion] = useState(0); // triggers fade animation
   const [isQuizOpen, setIsQuizOpen] = useState(false);
 
-  // Dynamic categories derived from product data
+  // Dynamic filter options derived from product data
   const dynamicCategories = useMemo(() => extractCategories(initialProducts), [initialProducts]);
+  const colorOptions = useMemo(() => extractColors(initialProducts), [initialProducts]);
+  const sizeOptions = useMemo(() => extractSizes(initialProducts), [initialProducts]);
+
+  const currentFilters = useCallback(
+    (overrides: Partial<FilterState> = {}): FilterState => ({
+      category: activeCategory,
+      search: searchQuery,
+      color: activeColor,
+      size: activeSize,
+      maxPrice,
+      sort: sortOrder,
+      ...overrides,
+    }),
+    [activeCategory, searchQuery, activeColor, activeSize, maxPrice, sortOrder]
+  );
 
   // ── Update URL when filters change ──────────────────────────────────────
   const syncUrl = useCallback(
-    (cat: string, search: string, page: number) => {
+    (filters: FilterState, page: number) => {
       const params = new URLSearchParams();
-      if (cat !== 'all') params.set('category', cat);
-      if (search) params.set('search', search);
+      if (filters.category !== 'all') params.set('category', filters.category);
+      if (filters.search) params.set('search', filters.search);
+      if (filters.color) params.set('color', filters.color);
+      if (filters.size) params.set('size', filters.size);
+      if (filters.maxPrice !== null) params.set('maxPrice', String(filters.maxPrice));
+      if (filters.sort !== 'featured') params.set('sort', filters.sort);
       if (page > 1) params.set('page', String(page));
       const query = params.toString();
       router.replace(`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
@@ -146,36 +230,76 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     [router, pathname]
   );
 
+  /** Apply a filter change, reset to the first page, and sync the URL. */
+  const applyFilters = (overrides: Partial<FilterState>) => {
+    const next = currentFilters(overrides);
+    if (overrides.category !== undefined) setActiveCategory(overrides.category);
+    if (overrides.search !== undefined) setSearchQuery(overrides.search);
+    if (overrides.color !== undefined) setActiveColor(overrides.color);
+    if (overrides.size !== undefined) setActiveSize(overrides.size);
+    if (overrides.maxPrice !== undefined) setMaxPrice(overrides.maxPrice);
+    if (overrides.sort !== undefined) setSortOrder(overrides.sort);
+    setVisibleCount(PAGE_SIZE);
+    syncUrl(next, 1);
+  };
+
   const handleCategoryChange = (cat: string) => {
     haptic();
-    setActiveCategory(cat);
-    setVisibleCount(PAGE_SIZE);
-    setFilterVersion((v) => v + 1);
-    syncUrl(cat, searchQuery, 1);
+    applyFilters({ category: cat });
   };
 
   const handleSearchChange = (val: string) => {
-    setSearchQuery(val);
-    setVisibleCount(PAGE_SIZE);
-    setFilterVersion((v) => v + 1);
-    syncUrl(activeCategory, val, 1);
+    applyFilters({ search: val });
+  };
+
+  const handleColorChange = (color: string) => {
+    haptic();
+    applyFilters({ color: activeColor === color ? '' : color });
+  };
+
+  const handleSizeChange = (size: string) => {
+    haptic();
+    applyFilters({ size: activeSize === size ? '' : size });
+  };
+
+  const handleMaxPriceChange = (value: number) => {
+    applyFilters({ maxPrice: value >= priceBounds.max ? null : value });
+  };
+
+  const handleSortChange = (sort: SortOrder) => {
+    setSortOrder(sort);
+    syncUrl(currentFilters({ sort }), Math.max(1, Math.ceil(visibleCount / PAGE_SIZE)));
   };
 
   const clearFilters = () => {
     haptic();
     setActiveCategory('all');
     setSearchQuery('');
+    setActiveColor('');
+    setActiveSize('');
+    setMaxPrice(null);
+    setSortOrder('featured');
     setVisibleCount(PAGE_SIZE);
-    setFilterVersion((v) => v + 1);
-    syncUrl('all', '', 1);
+    syncUrl(
+      { category: 'all', search: '', color: '', size: '', maxPrice: null, sort: 'featured' },
+      1
+    );
   };
 
   const handleLoadMore = () => {
     const nextCount = visibleCount + PAGE_SIZE;
     setVisibleCount(nextCount);
     const nextPage = Math.ceil(nextCount / PAGE_SIZE);
-    syncUrl(activeCategory, searchQuery, nextPage);
+    syncUrl(currentFilters(), nextPage);
   };
+
+  const hasActiveFilters =
+    activeCategory !== 'all' ||
+    Boolean(searchQuery) ||
+    Boolean(activeColor) ||
+    Boolean(activeSize) ||
+    maxPrice !== null ||
+    sortOrder !== 'featured';
 
   // ── Filter & Sort ────────────────────────────────────────────────────────
   const filteredAndSorted = useMemo(() => {
@@ -186,26 +310,41 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
         p.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.desc?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.cat?.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesCat && matchesSearch;
+      const matchesColor =
+        !activeColor ||
+        (p.colors ?? []).some((c) => c.name?.toLowerCase() === activeColor.toLowerCase());
+      const matchesSize = !activeSize || (p.sizes ?? []).includes(activeSize);
+      const matchesPrice = maxPrice === null || (p.price ?? 0) <= maxPrice;
+      return matchesCat && matchesSearch && matchesColor && matchesSize && matchesPrice;
     });
 
-    if (sortOrder === 'price_asc') result.sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
-    else if (sortOrder === 'price_desc') result.sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
-    else {
-      // "featured" → use curated interleave only when viewing all products
-      if (activeCategory === 'all' && !searchQuery) {
-        result = curatedInterleave(result, PAGE_SIZE);
-      }
+    if (sortOrder === 'price_asc') result = [...result].sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
+    else if (sortOrder === 'price_desc') result = [...result].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
+    else if (
+      activeCategory === 'all' &&
+      !searchQuery &&
+      !activeColor &&
+      !activeSize &&
+      maxPrice === null
+    ) {
+      // "featured" uses the curated interleave only on the unfiltered collection
+      result = curatedInterleave(result, PAGE_SIZE);
     }
 
     return result;
-  }, [initialProducts, activeCategory, searchQuery, sortOrder]);
+  }, [initialProducts, activeCategory, searchQuery, activeColor, activeSize, maxPrice, sortOrder]);
 
   const emptyTrackedRef = useRef<string>('');
   useEffect(() => {
     if (initialProducts.length > 0 && filteredAndSorted.length === 0) {
-      // Once per category + term, and never send the raw search term.
-      const key = `${activeCategory}|${searchQuery.trim().toLowerCase()}`;
+      // Once per filter combination, and never send the raw search term.
+      const key = [
+        activeCategory,
+        searchQuery.trim().toLowerCase(),
+        activeColor,
+        activeSize,
+        maxPrice ?? '',
+      ].join('|');
       if (emptyTrackedRef.current === key) return;
       emptyTrackedRef.current = key;
       trackEvent('empty_results', {
@@ -214,302 +353,375 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
         has_search_term: Boolean(searchQuery.trim()),
       });
     }
-  }, [initialProducts.length, filteredAndSorted.length, activeCategory, searchQuery]);
+  }, [initialProducts.length, filteredAndSorted.length, activeCategory, searchQuery, activeColor, activeSize, maxPrice]);
 
   const visibleProducts = filteredAndSorted.slice(0, visibleCount);
   const hasMore = visibleCount < filteredAndSorted.length;
+  const priceStep = priceBounds.max - priceBounds.min > 20000 ? 1000 : 500;
+  const maxPriceLabel = (() => {
+    const c = convert(maxPrice ?? priceBounds.max);
+    return `${c.symbol}${Math.round(c.value).toLocaleString()}`;
+  })();
+
+  const openStylist = () => {
+    trackEvent('ai_stylist_open', { page_path: '/shop' });
+    setIsQuizOpen(true);
+  };
 
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
-    <main className="bg-[#F8FAFC] min-h-screen relative overflow-x-hidden">
-
-      <div className="relative z-20 pt-[clamp(104px,12vh,132px)]">
-
-        {/* ── Hero ──────────────────────────────────────────────────────── */}
-        <div className="px-[clamp(1rem,5vw,4rem)] py-[clamp(1.25rem,3vw,2rem)]">
-          <div className="max-w-[1440px] mx-auto">
-            {/* Breadcrumb */}
-            <div className="flex gap-2.5 items-center mb-4">
-              <Link href="/" className="text-[10px] text-[#64748b] font-sans tracking-[0.15em] uppercase no-underline hover:text-[#1A5276] transition-colors">
+    <main className="min-h-screen overflow-x-hidden bg-white">
+      <div className="pt-[clamp(104px,12vh,132px)]">
+        {/* ── Compact header band ─────────────────────────────────────── */}
+        <div className="bg-vee-navy-deep text-white">
+          <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+            <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-sm">
+              <Link href="/" className="text-vee-line underline-offset-4 hover:text-white hover:underline">
                 Home
               </Link>
-              <div className="w-1 h-1 rounded-full bg-[#1A5276]/30" />
-              <span className="text-[10px] text-[#1A5276] font-sans tracking-[0.15em] uppercase font-semibold">
-                The Shop
-              </span>
+              <span aria-hidden="true" className="text-vee-line">/</span>
+              <span aria-current="page" className="font-semibold">Shop</span>
+            </nav>
+            <h1 className="text-3xl font-bold leading-tight tracking-tight lg:text-4xl">
+              The Collection
+            </h1>
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-vee-line">
+              Browse every piece in the collection. Filter by category, colour, size and
+              price, or open a piece to see its sizes, colours and price.
+            </p>
+            <p className="mt-3 text-sm font-semibold">
+              {initialProducts.length > 0
+                ? `${initialProducts.length} piece${initialProducts.length !== 1 ? 's' : ''} in the collection`
+                : 'The collection is being updated.'}
+            </p>
+          </div>
+        </div>
+
+        {/* ── Toolbar: result count, stylist, mobile filter toggle ────── */}
+        <div className="border-b border-vee-line-soft">
+          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-3 px-5 py-3 sm:px-8 lg:px-10">
+            <p className="text-sm font-semibold text-vee-charcoal" aria-live="polite">
+              Showing {visibleProducts.length} of {filteredAndSorted.length} piece
+              {filteredAndSorted.length !== 1 ? 's' : ''}
+            </p>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="min-h-[44px] rounded-vee px-3 text-sm font-semibold text-vee-navy underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
+                >
+                  Clear all filters
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={openStylist}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-vee border border-vee-navy px-4 text-sm font-semibold text-vee-navy transition-colors hover:bg-vee-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                AI stylist
+              </button>
+              <button
+                type="button"
+                id="mobile-filter-toggle"
+                aria-expanded={mobileFiltersOpen}
+                onClick={() => { haptic(8); setMobileFiltersOpen((o) => !o); }}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-vee bg-vee-navy px-4 text-sm font-semibold text-white transition-colors hover:bg-vee-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy lg:hidden"
+              >
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                {mobileFiltersOpen ? 'Hide filters' : 'Filters'}
+              </button>
             </div>
-
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-              <h1
-                style={{ fontFamily: 'Inter, sans-serif' }}
-                className="font-bold text-[clamp(2rem,4vw,3.25rem)] text-[#1C1C1E] leading-[1.05] mb-3 tracking-[-0.04em]"
-              >
-                The Collection.<br />
-                <em style={{ color: '#1A5276', fontStyle: 'normal' }}>The Collection.</em>
-              </h1>
-              <p className="text-[#64748b] text-[clamp(14px,1.2vw,16px)] font-light leading-[1.8] max-w-[520px]" style={{ fontFamily: 'Inter, sans-serif' }}>
-                Tailored pieces made to your measurements, alongside ready-to-wear essentials. Heritage craftsmanship meets modern silhouettes.
-              </p>
-
-              {/* Digital Stylist Banner Trigger */}
-              <div 
-                onClick={() => { trackEvent('ai_stylist_open', { page_path: '/shop' }); setIsQuizOpen(true); }}
-                className="mt-5 flex items-center justify-between bg-white border border-[#1A5276]/20 rounded-xl px-6 py-4 cursor-pointer hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group max-w-[520px]"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-[#1A5276]/10 flex items-center justify-center text-[#1A5276] group-hover:bg-[#1A5276] group-hover:text-white transition-colors duration-300">
-                    <Sparkles size={18} />
-                  </div>
-                  <div>
-                    <h3 className="text-[11px] font-bold text-[#1C1C1E] uppercase tracking-wider mb-1">Not sure what to wear?</h3>
-                    <p className="text-[10px] text-[#64748b]">Try our AI Digital Stylist to curate your look.</p>
-                  </div>
-                </div>
-                <div className="text-[#1A5276] group-hover:translate-x-1 transition-transform">
-                  <ArrowRight size={16} />
-                </div>
-              </div>
-            </motion.div>
           </div>
         </div>
 
-        {/* ── Offer Strip ───────────────────────────────────────────────── */}
-        <div className="bg-white border-y border-black/5 py-3 px-[clamp(1rem,5vw,4rem)] flex items-center justify-center gap-6">
-          <span style={{ fontFamily: 'Cormorant Garamond, serif' }} className="text-[clamp(0.9rem,1.1vw,1.1rem)] italic text-[#1A5276]">
-            Exclusive Heritage Fabrics Now in Stock
-          </span>
-          <div className="h-3 w-[1px] bg-[#1A5276]/20 hidden md:block" />
-          <span className="text-[9px] tracking-[0.2em] text-[#64748b] font-sans uppercase font-bold hidden md:block">
-            Complimentary Fitting on All Commissions
-          </span>
-        </div>
-
-        {/* ── Main Layout: Sidebar + Grid ───────────────────────────────── */}
-        <div className="max-w-[1440px] mx-auto px-[clamp(1rem,5vw,4rem)] pt-[clamp(2rem,5vw,3rem)] pb-32">
-
-          {/* Mobile filter toggle */}
-          <div className="flex items-center justify-between mb-6 lg:hidden">
-            <span className="text-[11px] tracking-[0.2em] uppercase text-[#64748b] font-sans">
-              {filteredAndSorted.length} pieces
-            </span>
-            <button
-              id="mobile-filter-toggle"
-              onClick={() => { haptic(8); setMobileFiltersOpen((o) => !o); }}
-              className="flex items-center gap-2 text-[11px] tracking-[0.15em] uppercase font-bold text-[#1A5276] border border-[#1A5276]/30 px-4 py-2.5 rounded-full hover:bg-[#1A5276] hover:text-white transition-all duration-300"
-            >
-              <SlidersHorizontal size={13} />
-              {mobileFiltersOpen ? 'Close' : 'Filters'}
-            </button>
-          </div>
-
-          <div className="flex gap-[clamp(1.5rem,4vw,4rem)] items-start">
-
-            {/* ── Sidebar ─────────────────────────────────────────────── */}
+        {/* ── Main layout: filters + grid ─────────────────────────────── */}
+        <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
+            {/* ── Filters ─────────────────────────────────────────────── */}
             <aside
-              className={`
-                ${mobileFiltersOpen ? 'flex' : 'hidden'} lg:flex
-                flex-col gap-8
-                w-full lg:w-[220px] xl:w-[240px] flex-shrink-0
-                sticky top-[120px]
-              `}
+              className={`${
+                mobileFiltersOpen ? 'flex' : 'hidden'
+              } w-full shrink-0 flex-col gap-8 lg:sticky lg:top-[120px] lg:flex lg:w-60`}
+              aria-label="Shop filters"
             >
-              {/* Search Input */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[9px] tracking-[0.2em] uppercase text-[#94a3b8] font-sans font-bold">
+              {/* Search */}
+              <div>
+                <label htmlFor="shop-search" className="mb-2 block text-sm font-semibold text-vee-charcoal">
                   Search
                 </label>
-                <div className="relative group/search">
-                  <Search size={13} className="absolute left-0 top-1/2 -translate-y-1/2 text-[#94a3b8] group-focus-within/search:text-[#1A5276] transition-colors pointer-events-none" />
+                <div className="relative">
+                  <Search
+                    size={16}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-vee-slate-500"
+                  />
                   <input
                     id="shop-search"
                     type="text"
-                    placeholder="Search the Collection"
+                    placeholder="Search the collection"
                     value={searchQuery}
                     onChange={(e) => handleSearchChange(e.target.value)}
-                    className="w-full bg-transparent pl-6 pr-6 py-2.5 text-[12px] text-[#1C1C1E] font-sans tracking-wide focus:outline-none border-b border-[#1A5276]/30 focus:border-[#1A5276] transition-all duration-300 placeholder:text-[#94a3b8]"
-                    style={{
-                      boxShadow: 'none',
-                    }}
+                    className="min-h-[44px] w-full rounded-vee border border-vee-line bg-white py-2 pl-10 pr-11 text-sm text-vee-charcoal placeholder:text-vee-slate-500 focus:border-vee-navy focus:outline-none focus:ring-2 focus:ring-vee-navy"
                   />
                   {searchQuery && (
                     <button
+                      type="button"
                       onClick={() => handleSearchChange('')}
-                      className="absolute right-0 top-1/2 -translate-y-1/2 text-[#94a3b8] hover:text-[#1A5276] transition-colors"
                       aria-label="Clear search"
+                      className="absolute right-0 top-1/2 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center text-vee-slate-500 hover:text-vee-navy"
                     >
-                      <X size={13} />
+                      <X size={16} aria-hidden="true" />
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Category Filter List */}
-              <div className="flex flex-col gap-0.5">
-                <label className="text-[9px] tracking-[0.2em] uppercase text-[#94a3b8] font-sans font-bold mb-2">
-                  Categories
-                </label>
-
-                {/* "All Pieces" option */}
-                <CategoryItem
-                  label="All Pieces"
-                  isActive={activeCategory === 'all'}
-                  onClick={() => handleCategoryChange('all')}
-                  count={initialProducts.length}
-                />
-
-                {/* Dynamic categories derived from product data */}
-                {dynamicCategories.map((cat) => {
-                  const count = initialProducts.filter((p) => p.cat === cat).length;
-                  return (
+              {/* Category */}
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold text-vee-charcoal">Category</legend>
+                <div className="flex flex-col">
+                  <CategoryItem
+                    label="All pieces"
+                    isActive={activeCategory === 'all'}
+                    onClick={() => handleCategoryChange('all')}
+                    count={initialProducts.length}
+                  />
+                  {dynamicCategories.map((cat) => (
                     <CategoryItem
                       key={cat}
                       label={formatCategoryLabel(cat)}
                       isActive={activeCategory === cat}
                       onClick={() => handleCategoryChange(cat)}
-                      count={count}
+                      count={initialProducts.filter((p) => p.cat === cat).length}
                     />
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
+              </fieldset>
+
+              {/* Colour */}
+              {colorOptions.length > 0 && (
+                <fieldset>
+                  <legend className="mb-2 text-sm font-semibold text-vee-charcoal">Colour</legend>
+                  <div className="flex flex-col">
+                    {colorOptions.map((color) => {
+                      const isActive = activeColor.toLowerCase() === color.name.toLowerCase();
+                      return (
+                        <button
+                          key={color.name}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => handleColorChange(color.name)}
+                          className={`flex min-h-[44px] w-full items-center gap-3 rounded-vee px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy ${
+                            isActive
+                              ? 'bg-vee-wash font-semibold text-vee-navy-deep'
+                              : 'text-vee-slate-700 hover:bg-vee-wash-soft'
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-5 w-5 shrink-0 rounded-full border border-vee-line"
+                            style={{ backgroundColor: color.hex }}
+                          />
+                          <span className="flex-1">{color.name}</span>
+                          <span className="text-xs text-vee-slate-500">{color.count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+
+              {/* Size */}
+              {sizeOptions.length > 0 && (
+                <fieldset>
+                  <legend className="mb-2 text-sm font-semibold text-vee-charcoal">Size</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {sizeOptions.map((size) => {
+                      const isActive = activeSize === size.name;
+                      return (
+                        <button
+                          key={size.name}
+                          type="button"
+                          aria-pressed={isActive}
+                          aria-label={`Size ${size.name}, ${size.count} piece${size.count !== 1 ? 's' : ''}`}
+                          onClick={() => handleSizeChange(size.name)}
+                          className={`min-h-[44px] min-w-[44px] rounded-vee border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy ${
+                            isActive
+                              ? 'border-vee-navy bg-vee-navy text-white'
+                              : 'border-vee-line bg-white text-vee-slate-700 hover:border-vee-navy hover:text-vee-navy'
+                          }`}
+                        >
+                          {size.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+
+              {/* Max price */}
+              {priceBounds.max > priceBounds.min && (
+                <div>
+                  <label htmlFor="shop-max-price" className="mb-2 block text-sm font-semibold text-vee-charcoal">
+                    Maximum price
+                  </label>
+                  <input
+                    id="shop-max-price"
+                    type="range"
+                    min={priceBounds.min}
+                    max={priceBounds.max}
+                    step={priceStep}
+                    value={maxPrice ?? priceBounds.max}
+                    onChange={(e) => handleMaxPriceChange(Number(e.target.value))}
+                    className="min-h-[44px] w-full accent-vee-navy"
+                  />
+                  <p className="text-sm text-vee-slate-700">
+                    {maxPrice === null ? 'Any price' : `Up to ${maxPriceLabel}`}
+                  </p>
+                </div>
+              )}
 
               {/* Sort */}
-              <div className="flex flex-col gap-2">
-                <label className="text-[9px] tracking-[0.2em] uppercase text-[#94a3b8] font-sans font-bold">
-                  Sort By
+              <div>
+                <label htmlFor="shop-sort" className="mb-2 block text-sm font-semibold text-vee-charcoal">
+                  Sort by
                 </label>
                 <div className="relative">
                   <select
                     id="shop-sort"
                     value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as typeof sortOrder)}
-                    className="w-full bg-transparent border-b border-[#1A5276]/30 py-2.5 text-[12px] text-[#1C1C1E] font-sans tracking-wide focus:outline-none focus:border-[#1A5276] cursor-pointer appearance-none transition-all pr-6"
+                    onChange={(e) => handleSortChange(e.target.value as SortOrder)}
+                    className="min-h-[44px] w-full cursor-pointer appearance-none rounded-vee border border-vee-line bg-white py-2 pl-3 pr-10 text-sm text-vee-charcoal focus:border-vee-navy focus:outline-none focus:ring-2 focus:ring-vee-navy"
                   >
                     <option value="featured">Recommended</option>
-                    <option value="price_asc">Price: Low to High</option>
-                    <option value="price_desc">Price: High to Low</option>
+                    <option value="price_asc">Price: low to high</option>
+                    <option value="price_desc">Price: high to low</option>
                   </select>
-                  <ChevronDown size={13} className="absolute right-0 top-1/2 -translate-y-1/2 text-[#94a3b8] pointer-events-none" />
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-vee-slate-500"
+                  />
                 </div>
               </div>
-
-              {/* Result count */}
-              <p className="text-[10px] text-[#94a3b8] font-sans tracking-widest uppercase hidden lg:block">
-                {filteredAndSorted.length} piece{filteredAndSorted.length !== 1 ? 's' : ''} found
-              </p>
             </aside>
 
-            {/* ── Product Grid ─────────────────────────────────────────── */}
-            <div className="flex-1 min-w-0">
-
-              {/* Search result indicator */}
-              <AnimatePresence>
-                {searchQuery && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="mb-5 flex items-center gap-3"
+            {/* ── Product grid ────────────────────────────────────────── */}
+            <div className="min-w-0 flex-1">
+              {searchQuery && (
+                <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-vee-slate-700">
+                  <span>
+                    Results for <span className="font-semibold text-vee-charcoal">“{searchQuery}”</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleSearchChange('')}
+                    className="min-h-[44px] rounded-vee px-2 font-semibold text-vee-navy underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
                   >
-                    <span className="text-[10px] text-[#64748b] uppercase tracking-[0.2em]">Results for:</span>
-                    <span className="text-[10px] text-[#1A5276] uppercase tracking-[0.2em] font-bold">"{searchQuery}"</span>
-                    <button
-                      onClick={() => handleSearchChange('')}
-                      className="text-[10px] text-[#94a3b8] hover:text-[#1A5276] transition-colors uppercase tracking-[0.2em]"
-                    >
-                      (Clear)
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                    Clear search
+                  </button>
+                </div>
+              )}
 
-              {/* Grid */}
               {filteredAndSorted.length > 0 ? (
                 <>
-                  {/* Using filterVersion as key forces re-mount → fade-in on filter change */}
-                  <motion.div
-                    key={filterVersion}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.3 }}
-                    className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-[clamp(1rem,2.5vw,2rem)]"
-                  >
-                    {visibleProducts.map((product, i) => (
-                      <ProductCard key={product._id} product={product} index={i} />
-                    ))}
-                  </motion.div>
+                  <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6 2xl:grid-cols-4">
+                    {visibleProducts.map((product) => {
+                      const price = convert(product.price ?? 0);
+                      return (
+                        <ProductCard
+                          key={product._id}
+                          name={product.name}
+                          href={`/shop/product/${product.slug}`}
+                          priceLabel={`${price.symbol}${Math.round(price.value).toLocaleString()}`}
+                          tag={product.tag}
+                          description={product.desc}
+                          imageSrc={product.src}
+                          imageAlt={`${product.name}, Vee Clothing Company`}
+                          onQuickView={() => {
+                            trackEvent('quick_view_open', {
+                              page_path: '/shop',
+                              item_name: product.name,
+                              source: 'quick_add',
+                            });
+                            useQuickViewStore.getState().openQuickView(product);
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
 
-                  {/* Load More */}
                   {hasMore && (
-                    <div className="mt-14 flex flex-col items-center gap-3">
+                    <div className="mt-10 flex flex-col items-center gap-3">
                       <button
+                        type="button"
                         id="shop-load-more"
                         onClick={handleLoadMore}
-                        className="relative group px-10 py-4 rounded-full text-[11px] tracking-[0.25em] uppercase font-bold text-[#1A5276] transition-all duration-300 hover:text-white overflow-hidden"
-                        style={{
-                          background: 'rgba(248,250,252,0.6)',
-                          backdropFilter: 'blur(12px)',
-                          WebkitBackdropFilter: 'blur(12px)',
-                          border: '1px solid #D4AF37',
-                          boxShadow: '0 4px 24px rgba(212,175,55,0.12), inset 0 1px 0 rgba(255,255,255,0.6)',
-                        }}
+                        className="min-h-[44px] rounded-vee border border-vee-navy px-8 py-3 text-sm font-semibold text-vee-navy transition-colors hover:bg-vee-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
                       >
-                        <span className="relative z-10">
-                          Load More — {filteredAndSorted.length - visibleCount} remaining
-                        </span>
-                        <div
-                          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-full"
-                          style={{ background: 'linear-gradient(135deg, #1A5276, #2980B9)' }}
-                        />
+                        Load more, {filteredAndSorted.length - visibleCount} remaining
                       </button>
-                      <span className="text-[9px] tracking-[0.15em] text-[#94a3b8] uppercase">
+                      <p className="text-sm text-vee-slate-600">
                         Showing {visibleCount} of {filteredAndSorted.length}
-                      </span>
+                      </p>
                     </div>
                   )}
                 </>
               ) : (
-                <div className="text-center py-20 px-6 bg-white border border-black/5 rounded-2xl">
-                  <h2 className="text-[#1C1C1E] font-sans text-xl font-bold mb-3">No pieces match that selection</h2>
-                  <p className="text-[#64748b] font-sans text-sm leading-relaxed max-w-md mx-auto mb-8">
-                    View the full collection, or speak to the Business team about corporate uniforms and executive wear.
+                <div className="rounded-vee border border-vee-line-soft bg-vee-cream px-6 py-14 text-center">
+                  <h2 className="mb-3 text-xl font-bold text-vee-charcoal">
+                    No pieces match that selection
+                  </h2>
+                  <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed text-vee-slate-700">
+                    View the full collection, or speak to the Business team about corporate
+                    uniforms and executive wear.
                   </p>
                   <div className="flex flex-wrap justify-center gap-3">
-                    <button
-                      onClick={clearFilters}
-                      className="px-6 py-3 rounded-lg bg-[#1A5276] text-white text-[11px] tracking-[0.15em] uppercase font-bold hover:bg-[#154360] transition-colors"
-                    >
-                      View all pieces
-                    </button>
-                    <Link
-                      href="/services/business?from=shop-empty"
-                      className="px-6 py-3 rounded-lg border border-[#1A5276]/30 text-[#1A5276] text-[11px] tracking-[0.15em] uppercase font-bold no-underline hover:bg-[#1A5276] hover:text-white transition-colors"
-                    >
+                    <Button onClick={clearFilters}>View all pieces</Button>
+                    <Button href="/services/business?from=shop-empty" variant="outline">
                       Business services
-                    </Link>
+                    </Button>
                   </div>
                 </div>
               )}
             </div>
           </div>
         </div>
+
+        {/* ── Commission banner ───────────────────────────────────────── */}
+        <section className="bg-vee-cream">
+          <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
+            <div className="max-w-2xl">
+              <h2 className="text-2xl font-bold leading-tight tracking-tight text-vee-charcoal lg:text-3xl">
+                Commission a piece
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-vee-slate-700">
+                Tell us the piece you have in mind on WhatsApp. We will talk through the
+                fabric, the fit and the price before anything is cut.
+              </p>
+              <div className="mt-6">
+                <Button
+                  href={VEE_WHATSAPP_CHAT}
+                  external
+                  data-analytics-position="shop-commission"
+                >
+                  Message us on WhatsApp
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <RecentlyViewed />
 
-      {/* Floating Action Button for Stylist */}
-      <button
-        onClick={() => { trackEvent('ai_stylist_open', { page_path: '/shop' }); setIsQuizOpen(true); }}
-        className="fixed bottom-6 right-6 z-[100] bg-[#1A5276] hover:bg-[#154360] text-white p-4 rounded-full shadow-2xl hover:scale-105 transition-all duration-300 group flex items-center justify-center border-2 border-white/20"
-        title="AI Digital Stylist"
-      >
-        <Wand2 size={24} className="group-hover:rotate-12 transition-transform duration-300" />
-      </button>
-
       {/* The Quiz Modal */}
-      <StyleQuiz 
-        isOpen={isQuizOpen} 
-        onClose={() => setIsQuizOpen(false)} 
-        products={initialProducts} 
+      <StyleQuiz
+        isOpen={isQuizOpen}
+        onClose={() => setIsQuizOpen(false)}
+        products={initialProducts}
       />
     </main>
   );
@@ -530,131 +742,17 @@ function CategoryItem({
 }) {
   return (
     <button
+      type="button"
+      aria-pressed={isActive}
       onClick={onClick}
-      className="group flex items-center justify-between py-2.5 px-0 text-left w-full transition-colors duration-200 relative"
+      className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-vee px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy ${
+        isActive
+          ? 'bg-vee-wash font-semibold text-vee-navy-deep'
+          : 'text-vee-slate-700 hover:bg-vee-wash-soft'
+      }`}
     >
-      {/* Gold active indicator */}
-      {isActive && (
-        <motion.div
-          layoutId="cat-indicator"
-          className="absolute left-0 top-0 bottom-0 w-[3px] rounded-r-full"
-          style={{ background: '#D4AF37' }}
-          transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-        />
-      )}
-      <span
-        className="pl-3 text-[11px] font-sans tracking-[0.08em] transition-colors duration-200"
-        style={{
-          color: isActive ? '#1A5276' : '#64748b',
-          fontWeight: isActive ? 700 : 500,
-        }}
-      >
-        {label}
-      </span>
-      <span
-        className="text-[9px] font-sans tabular-nums transition-colors duration-200"
-        style={{ color: isActive ? '#D4AF37' : '#94a3b8' }}
-      >
-        {count}
-      </span>
-      {/* Sky blue hover glow */}
-      {!isActive && (
-        <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-sm pointer-events-none"
-          style={{ background: 'rgba(133,193,233,0.08)' }}
-        />
-      )}
+      <span>{label}</span>
+      <span className="text-xs text-vee-slate-500">{count}</span>
     </button>
-  );
-}
-
-function ProductCard({ product, index }: { product: Product; index: number }) {
-  const { convert } = useCurrencyStore();
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: (index % 12) * 0.04 }}
-      className="group h-full relative"
-    >
-      <div className="bg-white shadow-xl rounded-[24px] overflow-hidden h-full flex flex-col border border-black/[0.06] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-[0_16px_48px_rgba(26,82,118,0.12)] hover:-translate-y-2 hover:border-[#1A5276]/20 relative">
-
-        {/* 1. Link wraps content natively — no z-index hacks */}
-        <Link
-          href={`/shop/product/${product.slug}`}
-          className="flex flex-col h-full w-full no-underline text-inherit"
-          aria-label={`View ${product.name}`}
-        >
-          {/* Image */}
-          <div className="relative aspect-[3/4] overflow-hidden bg-black/10">
-            {product.src && (
-              <Image
-                src={product.src}
-                alt={`${product.name} — Vee Clothing Company`}
-                fill
-                className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] brightness-90 group-hover:scale-105 group-hover:brightness-100"
-                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-              />
-            )}
-
-            {/* Dark hover overlay — visual only, no interactive children */}
-            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-[2px] pointer-events-none" />
-
-            {/* Tag badge */}
-            {product.tag && (
-              <div
-                className="absolute top-5 left-5 px-3.5 py-1.5 rounded-lg backdrop-blur-md border border-white/10 pointer-events-none"
-                style={{ background: `${getTagColor(product.tag)}bb` }}
-              >
-                <span className="text-[8px] tracking-[0.2em] font-extrabold text-white font-sans uppercase">
-                  {product.tag}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Details */}
-          <div className="p-6 flex-1 flex flex-col gap-3">
-            <div>
-              <h3
-                style={{ fontFamily: 'Inter, sans-serif' }}
-                className="text-[1.05rem] font-bold text-[#1C1C1E] mb-1 leading-[1.3] tracking-[-0.02em]"
-              >
-                {product.name}
-              </h3>
-              <p className="font-sans text-[12px] text-[#64748b] leading-[1.6] font-light line-clamp-2">
-                {product.desc}
-              </p>
-            </div>
-
-            <div className="mt-auto flex items-center justify-between pt-2.5">
-              <span style={{ fontFamily: 'Inter, sans-serif' }} className="text-[1.05rem] text-[#1A5276] font-bold">
-                {convert(product.price ?? 0).symbol}{(convert(product.price ?? 0).value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-              </span>
-              <div className="w-8 h-8 rounded-full border border-[#1A5276]/30 flex items-center justify-center text-[#1A5276] bg-[#F8FAFC] transition-all duration-300 group-hover:bg-[#1A5276] group-hover:text-white">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </div>
-            </div>
-          </div>
-        </Link>
-
-        {/* 2. Quick Add — direct sibling to Link, NOT nested inside it */}
-        <button
-          className="absolute top-[28%] left-1/2 -translate-x-1/2 z-20 bg-white/95 text-[#1A5276] px-6 py-3 rounded-full text-[10px] tracking-[0.2em] font-bold uppercase opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-lg hover:bg-[#1A5276] hover:text-white"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            trackEvent('quick_view_open', { page_path: '/shop', item_name: product.name, source: 'quick_add' });
-            useQuickViewStore.getState().openQuickView(product);
-          }}
-        >
-          Quick Add
-        </button>
-
-      </div>
-    </motion.div>
   );
 }

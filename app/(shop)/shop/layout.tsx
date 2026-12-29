@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'The Shop — Vee Clothing Company | Executive & Bespoke Menswear Lagos',
-  description: 'Browse and commission bespoke suits, kaftans, agbadas, and corporate uniforms. Every garment crafted to order at Vee Clothing Company, Lagos.',
+  title: 'The Collection | Vee Clothing Company',
+  description: 'Shop suits, kaftans, agbadas, shirts and essentials from Vee Clothing Company, or start a commission for a piece made to your measurements.',
   keywords: ['bespoke suits Lagos', 'buy kaftan Nigeria', 'corporate uniforms shop', 'executive menswear Lagos', 'agbada bespoke Nigeria'],
   alternates: {
     canonical: '/shop',

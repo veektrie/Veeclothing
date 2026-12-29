@@ -4,8 +4,7 @@ import { trackEvent } from '@/lib/analytics';
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { ArrowLeft, ShoppingBag, Check, MessageSquare, Heart } from 'lucide-react';
+import { ShoppingBag, Check, MessageSquare, Heart } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '@/store/useCartStore';
 import { useRecentlyViewedStore } from '@/store/useRecentlyViewedStore';
@@ -16,15 +15,28 @@ import { useWishlistStore } from '@/store/useWishlistStore';
 import { useCurrencyStore } from '@/store/useCurrencyStore';
 import { useMeasurementStore } from '@/store/useMeasurementStore';
 import MeasurementWizard from '@/components/MeasurementWizard';
+import ProductCard from '@/components/redesign/ProductCard';
+import Section from '@/components/redesign/Section';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const getTagColor = (tag: string) => {
-    switch (tag?.toUpperCase()) {
-        case 'LIMITED': return '#C0392B';
-        default: return '#1A5276';
-    }
-};
+/** Capitalise a raw Sanity category value for display */
+function formatCategoryLabel(cat: string): string {
+    const map: Record<string, string> = {
+        suits: 'Suits',
+        corporate: 'Corporate',
+        bespoke: 'Bespoke Suiting',
+        kaftan: 'Kaftans',
+        agbada: 'Agbada',
+        hoodies: 'Hoodies',
+        tees: 'Tees',
+        polo: 'Polo',
+        pants: 'Pants',
+        jacket: 'Jackets',
+        shirts: 'Shirts',
+    };
+    return map[cat] ?? cat.charAt(0).toUpperCase() + cat.slice(1);
+}
 
 /** Build a WhatsApp commission message pre-filled with the product name */
 function buildCommissionUrl(productName: string, slug: string, measurements?: Record<string, string>): string {
@@ -117,44 +129,72 @@ export default function ProductClient({ product, relatedProducts, complementaryP
 
     const blurUrl = BLUR_DATA_URL;
     const commissionUrl = buildCommissionUrl(product.name, product.slug ?? '', hasProfile ? (measurements as any) : undefined);
+    const price = convert(product.price ?? 0);
+    const priceLabel = `${price.symbol}${Math.round(price.value).toLocaleString()}`;
+    const selectedSizeSoldOut = Boolean(product.soldOutSizes?.includes(selectedSize));
+
+    const detailRows: { label: string; value: string }[] = [];
+    if (product.cat) detailRows.push({ label: 'Category', value: formatCategoryLabel(product.cat) });
+    if (product.colors?.length > 0) {
+        detailRows.push({
+            label: 'Colours',
+            value: product.colors.map((c: any) => c.name).filter(Boolean).join(', '),
+        });
+    }
+    if (product.sizes?.length > 0) {
+        detailRows.push({ label: 'Sizes', value: product.sizes.join(', ') });
+    }
+
+    const renderCard = (item: any) => {
+        const itemPrice = convert(item.price ?? 0);
+        return (
+            <ProductCard
+                key={item._id}
+                name={item.name}
+                href={`/shop/product/${item.slug}`}
+                priceLabel={`${itemPrice.symbol}${Math.round(itemPrice.value).toLocaleString()}`}
+                tag={item.tag}
+                description={item.desc}
+                imageSrc={item.src}
+                imageAlt={`${item.name}, Vee Clothing Company`}
+            />
+        );
+    };
 
     return (
-        <main className="bg-[#F8FAFC] dark:bg-charcoal min-h-screen relative overflow-x-hidden pt-[clamp(100px,12vh,140px)]">
+        <main className="min-h-screen overflow-x-hidden bg-white">
+            <div className="mx-auto w-full max-w-7xl px-5 pb-16 pt-[clamp(104px,12vh,132px)] sm:px-8 lg:px-10">
+                {/* Breadcrumb */}
+                <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-sm">
+                    <Link href="/" className="text-vee-slate-600 underline-offset-4 hover:text-vee-navy hover:underline">
+                        Home
+                    </Link>
+                    <span aria-hidden="true" className="text-vee-slate-500">/</span>
+                    <Link href="/shop" className="text-vee-slate-600 underline-offset-4 hover:text-vee-navy hover:underline">
+                        Shop
+                    </Link>
+                    {product.cat && (
+                        <>
+                            <span aria-hidden="true" className="text-vee-slate-500">/</span>
+                            <Link
+                                href={`/shop?category=${encodeURIComponent(product.cat)}`}
+                                className="font-semibold text-vee-navy-deep underline-offset-4 hover:underline"
+                            >
+                                {formatCategoryLabel(product.cat)}
+                            </Link>
+                        </>
+                    )}
+                </nav>
 
-            {/* Background Atmosphere */}
-            <div
-                className="fixed inset-0 z-0 pointer-events-none"
-                style={{
-                    background: 'radial-gradient(circle at 20% 30%, rgba(26,82,118,0.03) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(26,82,118,0.05) 0%, transparent 50%)',
-                }}
-            />
-
-            <div className="max-w-[1440px] mx-auto px-[clamp(1rem,5vw,4rem)] relative z-20 pb-24">
-
-                {/* Back link */}
-                <Link
-                    href="/shop"
-                    className="inline-flex items-center gap-2 text-[#64748b] hover:text-[#1A5276] transition-colors font-sans text-[10px] tracking-[0.2em] uppercase font-bold mb-10"
-                >
-                    <ArrowLeft className="w-4 h-4" />
-                    Back to Shop
-                </Link>
-
-                {/* Product Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
-
-                    {/* LEFT: Image (#11 blur placeholder) */}
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.6 }}
-                        className="flex flex-col gap-4"
-                    >
-                        <div className="relative w-full aspect-[3/4] md:aspect-[4/5] rounded-[2rem] overflow-hidden bg-[#E2E8F0] border border-black/5 shadow-xl">
+                {/* Product grid */}
+                <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+                    {/* Gallery */}
+                    <div className="flex flex-col gap-4">
+                        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-vee border border-vee-line-soft bg-vee-wash">
                             {activeImage && (
                                 <Image
                                     src={activeImage}
-                                    alt={`${product.name} — Vee Clothing Company`}
+                                    alt={`${product.name}, Vee Clothing Company`}
                                     fill
                                     priority
                                     placeholder="blur"
@@ -163,312 +203,305 @@ export default function ProductClient({ product, relatedProducts, complementaryP
                                     sizes="(max-width: 1024px) 100vw, 50vw"
                                 />
                             )}
-
                             {product.tag && (
-                                <div
-                                    className="absolute top-6 left-6 px-4 py-2 rounded-xl backdrop-blur-md border border-white/10 z-10"
-                                    style={{ background: getTagColor(product.tag) }}
-                                >
-                                    <span className="text-[10px] tracking-[0.2em] font-extrabold text-white font-sans uppercase">
-                                        {product.tag}
-                                    </span>
-                                </div>
+                                <span className="absolute left-4 top-4 rounded-vee bg-vee-navy-deep px-3 py-1.5 text-xs font-semibold text-white">
+                                    {product.tag}
+                                </span>
                             )}
                         </div>
 
-                        {/* Thumbnail Strip */}
                         {allImages.length > 1 && (
-                            <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-2 pt-1">
+                            <div className="flex gap-3 overflow-x-auto pb-2">
                                 {allImages.map((img: string, idx: number) => (
                                     <button
                                         key={idx}
+                                        type="button"
                                         onClick={() => setActiveImage(img)}
-                                        className={`relative w-20 aspect-[3/4] md:w-24 flex-shrink-0 rounded-xl overflow-hidden border-2 transition-all ${
-                                            activeImage === img ? 'border-[#1A5276]' : 'border-transparent opacity-60 hover:opacity-100'
+                                        aria-label={`View photo ${idx + 1} of ${product.name}`}
+                                        aria-pressed={activeImage === img}
+                                        className={`relative aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-vee border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy ${
+                                            activeImage === img
+                                                ? 'border-vee-navy'
+                                                : 'border-transparent opacity-70 hover:opacity-100'
                                         }`}
                                     >
                                         <Image
                                             src={img}
-                                            alt={`${product.name} Thumbnail ${idx + 1}`}
+                                            alt={`${product.name}, view ${idx + 1}`}
                                             fill
                                             className="object-cover"
-                                            sizes="96px"
+                                            sizes="80px"
                                         />
                                     </button>
                                 ))}
                             </div>
                         )}
-                    </motion.div>
+                    </div>
 
-                    {/* RIGHT: Product Details */}
-                    <motion.div
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.6, delay: 0.2 }}
-                        className="flex flex-col pt-4 lg:pt-10"
-                    >
-                        <span className="text-[10px] tracking-[0.3em] uppercase text-[#1A5276] font-extrabold block mb-3">
-                            {product.cat} Collection
-                        </span>
+                    {/* Details */}
+                    <div className="flex flex-col">
+                        {product.cat && (
+                            <p className="mb-2 text-sm text-vee-slate-600">
+                                {formatCategoryLabel(product.cat)}
+                            </p>
+                        )}
 
-                        <h1 style={{ fontFamily: 'Inter, sans-serif' }} className="font-bold text-4xl md:text-5xl lg:text-6xl text-[#1C1C1E] leading-[1.1] mb-4 tracking-[-0.04em]">
+                        <h1 className="mb-4 text-3xl font-bold leading-tight tracking-tight text-vee-charcoal lg:text-4xl">
                             {product.name}
                         </h1>
 
-                        <div className="flex justify-between items-center mb-8">
-                            <p suppressHydrationWarning style={{ fontFamily: 'Inter, sans-serif' }} className="text-3xl text-[#1A5276] font-bold mb-0">
-                                {convert(product.price ?? 0).symbol}{(convert(product.price ?? 0).value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        <div className="mb-6 flex items-center justify-between gap-4">
+                            <p suppressHydrationWarning className="text-2xl font-bold text-vee-navy-deep">
+                                {priceLabel}
                             </p>
-                            
+
                             {/* Wishlist toggle */}
                             <button
+                                type="button"
                                 id="product-wishlist-toggle"
                                 aria-label={isWishlisted ? 'Remove from saved pieces' : 'Save this piece'}
+                                aria-pressed={isWishlisted}
                                 onClick={() => {
                                     toggleItem(product);
                                     toast(isWishlisted ? 'Removed from saved pieces' : 'Saved to your selection', {
                                         icon: isWishlisted ? '🗑' : '♡',
                                     });
                                 }}
-                                className="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 border"
-                                style={{
-                                    background: isWishlisted ? 'rgba(212,175,55,0.08)' : 'white',
-                                    borderColor: isWishlisted ? '#D4AF37' : 'rgba(0,0,0,0.08)',
-                                    color: isWishlisted ? '#D4AF37' : '#94a3b8',
-                                }}
+                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy ${
+                                    isWishlisted
+                                        ? 'border-vee-gold bg-vee-cream text-vee-gold-deep'
+                                        : 'border-vee-line bg-white text-vee-slate-500 hover:border-vee-navy hover:text-vee-navy'
+                                }`}
                             >
-                                <Heart size={20} fill={isWishlisted ? '#D4AF37' : 'none'} />
+                                <Heart size={20} fill={isWishlisted ? '#D4AF37' : 'none'} aria-hidden="true" />
                             </button>
                         </div>
 
-                        <div className="h-[1px] w-full bg-black/5 mb-8" />
-
-                        <p style={{ fontFamily: 'Inter, sans-serif' }} className="text-[15px] text-[#64748b] leading-[1.8] font-light mb-10">
-                            {product.longDesc || product.desc}
-                        </p>
-
-                        {/* Colors */}
-                        {product.colors?.length > 0 && (
-                            <div className="mb-8">
-                                <div className="flex justify-between items-center mb-4">
-                                    <span className="font-sans text-[10px] tracking-[0.2em] uppercase text-[#1C1C1E] font-bold">
-                                        Select Color
-                                    </span>
-                                    <span className="font-sans text-[11px] text-[#64748b]">{selectedColor?.name}</span>
-                                </div>
-                                <div className="flex flex-wrap gap-4">
-                                    {product.colors.map((color: any) => (
-                                        <button
-                                            key={color.name}
-                                            onClick={() => setSelectedColor(color)}
-                                            className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${selectedColor?.name === color.name
-                                                ? 'ring-2 ring-offset-2 ring-offset-[#F8FAFC] ring-[#1A5276] scale-110'
-                                                : 'ring-1 ring-black/10 hover:scale-110'
-                                                }`}
-                                            style={{ backgroundColor: color.hex }}
-                                            title={color.name}
-                                        >
-                                            {selectedColor?.name === color.name && (
-                                                <Check className={`w-4 h-4 ${['#FFFFFF', '#FDFEFE', '#F1C40F', '#F8FAFC'].includes(color.hex?.toUpperCase()) ? 'text-black' : 'text-white'}`} />
-                                            )}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
+                        {(product.longDesc || product.desc) && (
+                            <p className="mb-8 text-base leading-relaxed text-vee-slate-700">
+                                {product.longDesc || product.desc}
+                            </p>
                         )}
 
-                        {/* Sizes */}
-                        {product.sizes?.length > 0 && (
-                            <div className="mb-10">
-                                <div className="flex justify-between items-center mb-4">
-                                    <span className="font-sans text-[10px] tracking-[0.2em] uppercase text-[#1C1C1E] font-bold">
-                                        Select Size
-                                    </span>
-                                    <button
-                                        onClick={() => setSizeGuideOpen(true)}
-                                        className="font-sans text-[10px] tracking-[0.1em] text-[#1A5276] hover:underline uppercase font-bold"
-                                    >
-                                        Size Guide
-                                    </button>
-                                </div>
+                        {/* Colours */}
+                        {product.colors?.length > 0 && (
+                            <fieldset className="mb-8">
+                                <legend className="mb-3 text-sm font-semibold text-vee-charcoal">
+                                    Colour{selectedColor?.name ? `: ${selectedColor.name}` : ''}
+                                </legend>
                                 <div className="flex flex-wrap gap-3">
-                                    {product.sizes.map((size: string) => {
-                                        const isSoldOut = product.soldOutSizes?.includes(size);
+                                    {product.colors.map((color: any) => {
+                                        const isSelected = selectedColor?.name === color.name;
                                         return (
                                             <button
-                                                key={size}
-                                                onClick={() => setSelectedSize(size)}
-                                                className={`px-6 py-3 font-sans text-[11px] tracking-[0.1em] uppercase font-bold rounded-lg border transition-all duration-300 relative overflow-hidden ${
-                                                    selectedSize === size
-                                                        ? 'bg-[#1A5276] border-[#1A5276] text-white'
-                                                        : isSoldOut
-                                                            ? 'bg-gray-100 border-gray-200 text-gray-400 opacity-60 hover:opacity-100'
-                                                            : 'bg-white border-black/10 text-[#64748b] hover:border-[#1A5276]/30 hover:bg-[#F8FAFC]'
-                                                    }`}
+                                                key={color.name}
+                                                type="button"
+                                                onClick={() => setSelectedColor(color)}
+                                                aria-label={`Colour ${color.name}`}
+                                                aria-pressed={isSelected}
+                                                title={color.name}
+                                                className={`flex h-11 w-11 items-center justify-center rounded-full transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy focus-visible:ring-offset-2 ${
+                                                    isSelected
+                                                        ? 'ring-2 ring-vee-navy ring-offset-2'
+                                                        : 'ring-1 ring-vee-line hover:ring-vee-navy'
+                                                }`}
+                                                style={{ backgroundColor: color.hex }}
                                             >
-                                                {size}
-                                                {isSoldOut && (
-                                                    <span className="absolute top-1/2 left-0 w-full h-[1px] bg-gray-400 -translate-y-1/2 rotate-[15deg]" />
+                                                {isSelected && (
+                                                    <Check
+                                                        aria-hidden="true"
+                                                        className={`h-4 w-4 ${['#FFFFFF', '#FDFEFE', '#F1C40F', '#F8FAFC'].includes(color.hex?.toUpperCase()) ? 'text-vee-charcoal' : 'text-white'}`}
+                                                    />
                                                 )}
                                             </button>
                                         );
                                     })}
                                 </div>
-                            </div>
+                            </fieldset>
                         )}
 
-                        {/* Monogramming Service (Feature 1) */}
-                        <div className="mb-10 p-6 rounded-3xl border border-[#D4AF37]/20 bg-[#D4AF37]/5">
-                            <div className="flex items-center justify-between mb-4">
-                                <div>
-                                    <h4 className="font-sans text-[11px] tracking-[0.2em] uppercase text-[#1C1C1E] font-bold">Monogramming Service</h4>
-                                    <p className="text-[10px] text-[#64748b] mt-1 italic">Personalize your garment with custom initials (+₦15,000)</p>
+                        {/* Sizes */}
+                        {product.sizes?.length > 0 && (
+                            <fieldset className="mb-8">
+                                <legend className="mb-3 text-sm font-semibold text-vee-charcoal">
+                                    Size
+                                </legend>
+                                <div className="flex flex-wrap gap-2">
+                                    {product.sizes.map((size: string) => {
+                                        const isSoldOut = product.soldOutSizes?.includes(size);
+                                        const isSelected = selectedSize === size;
+                                        return (
+                                            <button
+                                                key={size}
+                                                type="button"
+                                                onClick={() => setSelectedSize(size)}
+                                                aria-pressed={isSelected}
+                                                aria-label={isSoldOut ? `Size ${size}, sold out` : `Size ${size}`}
+                                                className={`min-h-[44px] min-w-[44px] rounded-vee border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy ${
+                                                    isSelected
+                                                        ? 'border-vee-navy bg-vee-navy text-white'
+                                                        : isSoldOut
+                                                            ? 'border-vee-line-soft bg-vee-wash-soft text-vee-slate-500 line-through hover:border-vee-line'
+                                                            : 'border-vee-line bg-white text-vee-slate-700 hover:border-vee-navy hover:text-vee-navy'
+                                                }`}
+                                            >
+                                                {size}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                                 <button
-                                    onClick={() => setHasMonogram(!hasMonogram)}
-                                    className={`w-12 h-6 rounded-full transition-all relative ${hasMonogram ? 'bg-[#1A5276]' : 'bg-[#E2E8F0]'}`}
+                                    type="button"
+                                    onClick={() => setSizeGuideOpen(true)}
+                                    className="mt-2 min-h-[44px] rounded-vee px-1 text-sm font-semibold text-vee-navy underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
                                 >
-                                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${hasMonogram ? 'left-7' : 'left-1'}`} />
+                                    Size guide
+                                </button>
+                                {selectedSizeSoldOut && (
+                                    <p className="mt-3 text-sm text-vee-slate-700">
+                                        Size {selectedSize} is sold out. Ask us to notify you when it is
+                                        back, or commission this piece in your measurements below.
+                                    </p>
+                                )}
+                            </fieldset>
+                        )}
+
+                        {/* Monogram */}
+                        <div className="mb-8 rounded-vee border border-vee-line-soft bg-vee-cream p-5">
+                            <div className="flex items-center justify-between gap-4">
+                                <div>
+                                    <h2 className="text-base font-semibold text-vee-charcoal">Monogram</h2>
+                                    <p className="mt-1 text-sm text-vee-slate-700">
+                                        Add up to 3 initials to this piece. Plus ₦15,000.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setHasMonogram(!hasMonogram)}
+                                    aria-pressed={hasMonogram}
+                                    aria-label="Add a monogram to this piece"
+                                    className={`relative h-11 w-14 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy focus-visible:ring-offset-2 ${
+                                        hasMonogram ? 'bg-vee-navy' : 'bg-vee-line'
+                                    }`}
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className={`absolute top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-white transition-all ${
+                                            hasMonogram ? 'left-[26px]' : 'left-1'
+                                        }`}
+                                    />
                                 </button>
                             </div>
-                            
+
                             {hasMonogram && (
-                                <motion.div
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: 'auto' }}
-                                    className="pt-2"
-                                >
-                                    <label className="block text-[9px] tracking-[0.1em] uppercase text-[#1A5276] font-bold mb-2 ml-1">Enter Initials (Max 3)</label>
+                                <div className="pt-4">
+                                    <label htmlFor="monogram-initials" className="mb-2 block text-sm font-semibold text-vee-charcoal">
+                                        Your initials, up to 3 letters
+                                    </label>
                                     <input
+                                        id="monogram-initials"
                                         type="text"
                                         maxLength={3}
                                         value={monogramText}
                                         onChange={(e) => setMonogramText(e.target.value.toUpperCase())}
-                                        className="w-full bg-white border border-[#D4AF37]/30 rounded-xl px-4 py-3 text-sm font-bold tracking-[0.3em] text-[#1C1C1E] focus:outline-none focus:border-[#1A5276] uppercase"
+                                        className="min-h-[44px] w-full rounded-vee border border-vee-line bg-white px-4 py-3 text-sm font-bold uppercase text-vee-charcoal placeholder:text-vee-slate-500 focus:border-vee-navy focus:outline-none focus:ring-2 focus:ring-vee-navy"
                                         placeholder="ABC"
                                     />
-                                </motion.div>
+                                </div>
                             )}
                         </div>
 
-                        {/* Action Buttons */}
-                        {product.soldOutSizes?.includes(selectedSize) ? (
-                            <div className="mb-6">
+                        {/* Actions */}
+                        {selectedSizeSoldOut ? (
+                            <div className="mb-8">
                                 <button
+                                    type="button"
                                     onClick={() => {
-                                        // In a real app, this would open a modal to collect email
                                         toast.success('We will notify you when this size is back in stock.', { icon: '📩' });
                                     }}
-                                    className="w-full shadow-xl bg-white border border-[#1A5276] text-[#1A5276] hover:bg-[#F8FAFC] py-5 px-8 rounded-xl font-sans text-[11px] tracking-[0.2em] uppercase font-extrabold flex items-center justify-center transition-all duration-300"
+                                    className="min-h-[52px] w-full rounded-vee border border-vee-navy bg-white px-8 py-4 text-sm font-semibold text-vee-navy transition-colors hover:bg-vee-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
                                 >
-                                    Notify Me When Available
+                                    Notify me when available
                                 </button>
                             </div>
                         ) : (
-                            <div className="flex gap-3 mb-6">
+                            <div className="mb-8 flex flex-col gap-3 sm:flex-row">
                                 <button
+                                    type="button"
                                     id="product-add-to-cart"
                                     onClick={() => handleAddToCart(false)}
                                     disabled={isAdding || (product.sizes?.length > 0 && !selectedSize)}
-                                    className="flex-1 shadow-xl bg-[#1A5276] hover:bg-[#154360] disabled:bg-black/10 disabled:text-black/30 disabled:cursor-not-allowed text-white py-5 px-8 rounded-xl font-sans text-[11px] tracking-[0.2em] uppercase font-extrabold flex items-center justify-center gap-3 transition-all duration-300"
+                                    className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-vee bg-vee-navy px-8 py-4 text-sm font-semibold text-white transition-colors hover:bg-vee-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {isAdding ? (
-                                        <>Adding...</>
-                                    ) : (
-                                        <>
-                                            <ShoppingBag className="w-5 h-5" />
-                                            Add to Cart
-                                        </>
-                                    )}
+                                    <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                                    {isAdding ? 'Adding...' : 'Add to cart'}
                                 </button>
 
                                 <button
+                                    type="button"
                                     id="product-buy-now"
                                     onClick={() => handleAddToCart(true)}
                                     disabled={isAdding || (product.sizes?.length > 0 && !selectedSize)}
-                                    className="group relative flex-1 overflow-hidden shadow-xl bg-[#1A5276] disabled:bg-black/10 disabled:text-black/30 disabled:cursor-not-allowed text-white py-5 px-8 rounded-xl font-sans text-[11px] tracking-[0.2em] uppercase font-extrabold flex items-center justify-center gap-3 transition-all duration-300 hover:shadow-[0_16px_48px_rgba(26,82,118,0.25)]"
+                                    className="flex min-h-[52px] flex-1 items-center justify-center rounded-vee bg-vee-navy-deep px-8 py-4 text-sm font-semibold text-white transition-colors hover:bg-vee-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy-deep disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    <span className="absolute inset-0 w-full h-full -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:animate-[shimmer_1.5s_infinite]" />
-                                    <span className="relative z-10">Buy Now</span>
+                                    Buy now
                                 </button>
                             </div>
                         )}
 
-                        {/* ── #2: Commission This Piece CTA ──────────────────────── */}
-                        <a
-                            href={commissionUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            id="product-commission-cta"
-                            onClick={(e) => {
-                                if (!hasProfile) {
-                                    e.preventDefault();
-                                    setIsWizardOpen(true);
-                                }
-                            }}
-                            className="group flex flex-col w-full rounded-xl px-6 py-4 transition-all duration-300 hover:shadow-[0_4px_20px_rgba(212,175,55,0.15)] mb-10"
-                            style={{
-                                border: '1px solid rgba(212,175,55,0.35)',
-                                background: 'rgba(212,175,55,0.04)',
-                            }}
-                        >
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p
-                                        className="text-[10px] tracking-[0.2em] uppercase font-bold text-[#1C1C1E] mb-0.5"
-                                        style={{ fontFamily: 'Inter, sans-serif' }}
-                                    >
-                                        Want this in your exact measurements?
-                                    </p>
-                                    <p
-                                        className="text-[12px] font-light text-[#64748b]"
-                                        style={{ fontFamily: 'Inter, sans-serif' }}
-                                    >
-                                        Commission a bespoke version — made precisely to you.
-                                    </p>
-                                </div>
-                                <div
-                                    className="flex-shrink-0 flex items-center gap-2 ml-4 px-4 py-2 rounded-full text-[9px] tracking-[0.2em] uppercase font-bold transition-all duration-300 group-hover:shadow-md"
-                                    style={{
-                                        color: '#D4AF37',
-                                        border: '1px solid #D4AF37',
-                                        background: 'white',
-                                        fontFamily: 'Inter, sans-serif',
-                                    }}
-                                >
-                                    <MessageSquare size={12} />
-                                    Commission →
-                                </div>
-                            </div>
-                            
+                        {/* Commission panel */}
+                        <div className="mb-10 rounded-vee border border-vee-line-soft bg-white p-5">
+                            <h2 className="text-base font-semibold text-vee-charcoal">
+                                Want this in your exact measurements?
+                            </h2>
+                            <p className="mt-1 text-sm leading-relaxed text-vee-slate-700">
+                                Commission this piece on WhatsApp and we will work from your
+                                measurements.
+                            </p>
+                            <a
+                                href={commissionUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                id="product-commission-cta"
+                                data-analytics-position="product-commission"
+                                onClick={(e) => {
+                                    if (!hasProfile) {
+                                        e.preventDefault();
+                                        setIsWizardOpen(true);
+                                    }
+                                }}
+                                className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-vee border border-vee-navy px-5 py-3 text-sm font-semibold text-vee-navy transition-colors hover:bg-vee-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
+                            >
+                                <MessageSquare size={16} aria-hidden="true" />
+                                Commission on WhatsApp
+                            </a>
+
                             {mounted && hasProfile && (
-                                <div className="mt-4 pt-4 border-t border-[#D4AF37]/20 flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <Check size={14} className="text-[#D4AF37]" />
-                                        <span className="text-[10px] uppercase tracking-wider font-bold text-[#1A5276]">Using Saved Profile</span>
-                                    </div>
-                                    <button 
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            setIsWizardOpen(true);
-                                        }} 
-                                        className="text-[10px] uppercase tracking-widest font-bold text-[#D4AF37] hover:underline"
+                                <div className="mt-4 flex items-center justify-between gap-4 border-t border-vee-line-soft pt-4">
+                                    <span className="flex items-center gap-2 text-sm font-semibold text-vee-navy-deep">
+                                        <Check size={16} aria-hidden="true" />
+                                        Using your saved measurement profile
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsWizardOpen(true)}
+                                        className="min-h-[44px] rounded-vee px-2 text-sm font-semibold text-vee-navy underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
                                     >
                                         Edit
                                     </button>
                                 </div>
                             )}
-                        </a>
+                        </div>
 
-                        {/* Features */}
+                        {/* Features from Sanity */}
                         {product.features?.length > 0 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 {product.features.map((f: any, i: number) => (
-                                    <div key={i} className="bg-white rounded-xl p-5 border border-black/[0.05]">
-                                        <p className="text-[11px] tracking-[0.1em] uppercase font-bold text-[#1C1C1E] mb-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+                                    <div key={i} className="rounded-vee border border-vee-line-soft bg-vee-wash-soft p-4">
+                                        <p className="mb-1 text-sm font-semibold text-vee-charcoal">
                                             {f.title}
                                         </p>
-                                        <p className="text-[12px] text-[#64748b] font-light" style={{ fontFamily: 'Inter, sans-serif' }}>
+                                        <p className="text-sm leading-relaxed text-vee-slate-700">
                                             {f.desc}
                                         </p>
                                     </div>
@@ -476,31 +509,43 @@ export default function ProductClient({ product, relatedProducts, complementaryP
                             </div>
                         )}
 
-                        {/* Reviews Section */}
+                        {/* Plain details from data only */}
+                        {detailRows.length > 0 && (
+                            <div className="mb-10">
+                                <h2 className="mb-3 text-lg font-bold text-vee-charcoal">Piece details</h2>
+                                <dl className="divide-y divide-vee-line-soft border-y border-vee-line-soft">
+                                    {detailRows.map((row) => (
+                                        <div key={row.label} className="flex gap-4 py-3 text-sm">
+                                            <dt className="w-24 shrink-0 font-semibold text-vee-charcoal">
+                                                {row.label}
+                                            </dt>
+                                            <dd className="text-vee-slate-700">{row.value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </div>
+                        )}
+
+                        {/* Reviews from Sanity */}
                         {product.reviews && product.reviews.length > 0 && (
-                            <div className="mt-16 pt-16 border-t border-black/5">
-                                <h3 style={{ fontFamily: 'Inter, sans-serif' }} className="text-2xl font-bold text-[#1C1C1E] mb-8 tracking-tight">
-                                    Client Reviews ({product.reviews.length})
-                                </h3>
-                                <div className="space-y-8">
+                            <div className="border-t border-vee-line-soft pt-8">
+                                <h2 className="mb-6 text-xl font-bold text-vee-charcoal">
+                                    Reviews ({product.reviews.length})
+                                </h2>
+                                <div className="space-y-6">
                                     {product.reviews.map((review: any, idx: number) => (
-                                        <div key={idx} className="pb-8 border-b border-black/5 last:border-0 last:pb-0">
-                                            <div className="flex items-center justify-between mb-3">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="font-bold text-[#1C1C1E] text-sm">{review.reviewerName}</span>
-                                                    {review.isVerifiedPurchase && (
-                                                        <span className="text-[#1A5276] text-[10px] uppercase tracking-wider font-bold bg-[#1A5276]/10 px-2 py-0.5 rounded-sm">
-                                                            Verified
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="flex gap-1 text-[#D4AF37]">
-                                                    {[...Array(5)].map((_, i) => (
-                                                        <span key={i} className={i < review.rating ? '' : 'opacity-30'}>★</span>
-                                                    ))}
-                                                </div>
+                                        <div key={idx} className="border-b border-vee-line-soft pb-6 last:border-0 last:pb-0">
+                                            <div className="mb-2 flex flex-wrap items-center gap-2">
+                                                <span className="text-sm font-bold text-vee-charcoal">
+                                                    {review.reviewerName}
+                                                </span>
+                                                {review.isVerifiedPurchase && (
+                                                    <span className="rounded-vee bg-vee-wash px-2 py-1 text-xs font-semibold text-vee-navy-deep">
+                                                        Verified purchase
+                                                    </span>
+                                                )}
                                             </div>
-                                            <p className="text-[#64748b] text-sm leading-relaxed font-light">
+                                            <p className="text-sm leading-relaxed text-vee-slate-700">
                                                 {review.body}
                                             </p>
                                         </div>
@@ -508,133 +553,38 @@ export default function ProductClient({ product, relatedProducts, complementaryP
                                 </div>
                             </div>
                         )}
-                    </motion.div>
+                    </div>
                 </div>
             </div>
 
-            {/* Complete The Look (AI / Algorithmic Styling) */}
+            {/* Complementary pieces */}
             {complementaryProducts && complementaryProducts.length > 0 && (
-                <div className="bg-white py-24 px-[clamp(1rem,5vw,4rem)] border-t border-black/5 w-full">
-                    <div className="max-w-[1440px] mx-auto text-center">
-                        <h2 className="font-serif text-4xl md:text-5xl text-black mb-16">Elite Pairings</h2>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-10 text-left">
-                            {complementaryProducts.map((item) => (
-                                <Link key={item._id} href={`/shop/product/${item.slug}`} className="no-underline text-inherit block h-full group">
-                                    <div className="bg-[#F8FAFC] shadow-sm rounded-[24px] overflow-hidden cursor-pointer h-full flex flex-col border border-black/[0.04] transition-all duration-500 hover:shadow-xl hover:-translate-y-2 hover:border-[#D4AF37]/30">
-                                        <div className="relative aspect-[3/4] overflow-hidden bg-[#E2E8F0]">
-                                            {item.src && (
-                                                <Image
-                                                    src={item.src}
-                                                    alt={item.name}
-                                                    fill
-                                                    placeholder="blur"
-                                                    blurDataURL={BLUR_DATA_URL}
-                                                    className="object-cover transition-transform duration-1000 brightness-95 group-hover:scale-105 group-hover:brightness-100"
-                                                    sizes="(max-width: 768px) 100vw, 25vw"
-                                                />
-                                            )}
-                                        </div>
-                                        <div className="p-6 flex-1 flex flex-col gap-3">
-                                            <div>
-                                                <h3 style={{ fontFamily: 'Inter, sans-serif' }} className="text-[1.05rem] font-bold text-[#1C1C1E] mb-1 leading-[1.3] tracking-[-0.02em]">
-                                                    {item.name}
-                                                </h3>
-                                                <p className="font-sans text-[12px] text-[#64748b] leading-[1.6] font-light line-clamp-2">
-                                                    Pairs perfectly with your selection.
-                                                </p>
-                                            </div>
-                                            <div className="mt-auto flex items-center justify-between pt-2.5">
-                                                <span suppressHydrationWarning style={{ fontFamily: 'Inter, sans-serif' }} className="text-[1.05rem] text-[#1A5276] font-bold">
-                                                    {convert(item.price ?? 0).symbol}{(convert(item.price ?? 0).value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                                                </span>
-                                                <div className="w-8 h-8 rounded-full border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] bg-white transition-all duration-300 group-hover:bg-[#D4AF37] group-hover:text-white">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                        <path d="M5 12h14M12 5l7 7-7 7" />
-                                                    </svg>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </Link>
-                            ))}
-                        </div>
+                <Section tone="cream" heading="Wear it with">
+                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+                        {complementaryProducts.map(renderCard)}
                     </div>
-                </div>
+                </Section>
             )}
 
-            {/* Related Products */}
+            {/* Related pieces */}
             {relatedProducts?.length > 0 && (
-                <div className="bg-[#FDFBF7] py-24 px-[clamp(1rem,5vw,4rem)] border-t border-black/5 w-full">
-                    <div className="max-w-[1440px] mx-auto text-center">
-                        <span className="text-[9px] tracking-[0.3em] uppercase text-[#1A5276] font-bold block mb-4">EXPLORE</span>
-                        <h2 className="font-serif text-4xl md:text-5xl text-black mb-16">You Might Also Like</h2>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-10 text-left">
-                            {relatedProducts.map((item) => (
-                                <Link key={item._id} href={`/shop/product/${item.slug}`} className="no-underline text-inherit block h-full group">
-                                    <div className="bg-white shadow-xl rounded-[24px] overflow-hidden cursor-pointer h-full flex flex-col border border-black/[0.06] transition-all duration-500 hover:shadow-[0_16px_48px_rgba(26,82,118,0.12)] hover:-translate-y-2 hover:border-[#1A5276]/20">
-                                        <div className="relative aspect-[3/4] overflow-hidden bg-[#E2E8F0]">
-                                            {item.src && (
-                                                <Image
-                                                    src={item.src}
-                                                    alt={item.name}
-                                                    fill
-                                                    placeholder="blur"
-                                                    blurDataURL={BLUR_DATA_URL}
-                                                    className="object-cover transition-transform duration-1000 brightness-90 group-hover:scale-105 group-hover:brightness-100"
-                                                    sizes="(max-width: 768px) 100vw, 25vw"
-                                                />
-                                            )}
-                                            {item.tag && (
-                                                <div
-                                                    className="absolute top-5 left-5 px-3.5 py-1.5 rounded-lg backdrop-blur-md border border-white/10 z-10"
-                                                    style={{ background: `${getTagColor(item.tag)}bb` }}
-                                                >
-                                                    <span className="text-[8px] tracking-[0.2em] font-extrabold text-white font-sans uppercase">
-                                                        {item.tag}
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="p-6 flex-1 flex flex-col gap-3">
-                                            <div>
-                                                <h3 style={{ fontFamily: 'Inter, sans-serif' }} className="text-[1.05rem] font-bold text-[#1C1C1E] mb-1 leading-[1.3] tracking-[-0.02em]">
-                                                    {item.name}
-                                                </h3>
-                                                <p className="font-sans text-[12px] text-[#64748b] leading-[1.6] font-light line-clamp-2">
-                                                    {item.desc || 'Premium tailoring with meticulous attention to detail.'}
-                                                </p>
-                                            </div>
-                                            <div className="mt-auto flex items-center justify-between pt-2.5">
-                                                <span suppressHydrationWarning style={{ fontFamily: 'Inter, sans-serif' }} className="text-[1.05rem] text-[#1A5276] font-bold">
-                                                    {convert(item.price ?? 0).symbol}{(convert(item.price ?? 0).value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                                                </span>
-                                                <div className="w-8 h-8 rounded-full border border-[#1A5276]/30 flex items-center justify-center text-[#1A5276] bg-[#F8FAFC] transition-all duration-300 group-hover:bg-[#1A5276] group-hover:text-white">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                        <path d="M5 12h14M12 5l7 7-7 7" />
-                                                    </svg>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </Link>
-                            ))}
-                        </div>
+                <Section tone="white" heading="More like this">
+                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+                        {relatedProducts.map(renderCard)}
                     </div>
-                </div>
+                </Section>
             )}
 
             <RecentlyViewed currentProductId={product._id} />
 
-            {/* Size Guide Modal (#1) */}
+            {/* Size guide and measurement wizard */}
             <SizeGuideModal
                 isOpen={sizeGuideOpen}
                 onClose={() => setSizeGuideOpen(false)}
                 category={product.cat}
             />
-            <MeasurementWizard 
-                isOpen={isWizardOpen} 
+            <MeasurementWizard
+                isOpen={isWizardOpen}
                 onClose={(saved) => {
                     setIsWizardOpen(false);
                     if (pendingAddToCart || pendingBuyNow) {
@@ -642,7 +592,7 @@ export default function ProductClient({ product, relatedProducts, complementaryP
                         setPendingAddToCart(false);
                         setPendingBuyNow(false);
                     }
-                }} 
+                }}
             />
         </main>
     );

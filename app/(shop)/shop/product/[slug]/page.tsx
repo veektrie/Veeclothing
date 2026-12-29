@@ -1,6 +1,5 @@
 import { client } from "@/lib/sanity";
 import { groq } from "next-sanity";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductClient from "./ProductClient";
 import { correctedDescription, correctProductDescriptions } from "@/lib/productCorrections";
@@ -9,23 +8,6 @@ import { Metadata } from 'next';
 export const revalidate = 60;
 
 // ─── Helpers (server-side) ────────────────────────────────────────────────────
-
-function categoryToMaterial(cat: string): string {
-  const map: Record<string, string> = {
-    bespoke:   'Super 120s Italian Wool',
-    suits:     'Premium Woven Fabric',
-    corporate: 'Premium Woven Fabric',
-    kaftan:    'Heritage Silk-Cotton Blend',
-    agbada:    'Hand-Embroidered Damask',
-    hoodies:   'Heavyweight French Terry',
-    tees:      'Supima Cotton Piqué',
-    polo:      'Mercerised Cotton Piqué',
-    pants:     'Stretch Worsted Wool',
-    jacket:    'Structured Twill Weave',
-    shirts:    'Egyptian Cotton Poplin',
-  };
-  return map[(cat ?? '').toLowerCase()] ?? 'Artisan-Crafted Fabric';
-}
 
 function getComplementaryCategories(cat: string): string[] {
   const c = (cat || '').toLowerCase();
@@ -47,12 +29,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     { slug }
   );
 
-  if (!product) return { title: "Product Not Found | Vee Clothing" };
+  if (!product) return { title: "Product not found | Vee Clothing Company" };
   product.description = correctedDescription(slug, product.description);
 
   return {
-    title: `${product.name} | Bespoke Tailoring | Vee Clothing`,
-    description: product.description || `Handcrafted ${product.name} from Vee Clothing Company. Premium bespoke tailoring in Lagos.`,
+    title: `${product.name} | Vee Clothing Company`,
+    description: product.description || `See ${product.name} from Vee Clothing Company, with its price, sizes and colours.`,
     alternates: { canonical: `/shop/product/${slug}` },
     openGraph: {
       title: `${product.name} | Vee Clothing`,
@@ -130,27 +112,32 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ? reviews.reduce((sum: number, r: any) => sum + r.rating, 0) / reviewCount 
     : 0;
 
-  // ── JSON-LD built server-side — no client-side script injection ────────────
+  const allSizesSoldOut =
+    product.sizes?.length > 0 &&
+    product.sizes.every((s: string) => product.soldOutSizes?.includes(s));
+
+  // JSON-LD built server-side, no client-side script injection
   const productJsonLd: any = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    description: product.longDesc || product.desc || `Handcrafted ${product.name} from Vee Clothing Company.`,
+    description: product.longDesc || product.desc || `${product.name} from Vee Clothing Company.`,
     image: product.src ? [product.src] : [],
     brand: { '@type': 'Brand', name: 'Vee Clothing Company' },
-    material: categoryToMaterial(product.cat),
     offers: {
       '@type': 'Offer',
       priceCurrency: 'NGN',
       price: product.price,
-      availability: 'https://schema.org/InStock',
+      availability: allSizesSoldOut
+        ? 'https://schema.org/OutOfStock'
+        : 'https://schema.org/InStock',
       seller: { '@type': 'Organization', name: 'Vee Clothing Company' },
       url: `https://www.veeclothingcompany.com/shop/product/${slug}`,
     },
     ...(product.sizes?.length > 0 && {
       hasVariant: product.sizes.map((s: string) => ({
         '@type': 'ProductModel',
-        name: `${product.name} — Size ${s}`,
+        name: `${product.name}, size ${s}`,
         size: s,
       })),
     }),
@@ -178,7 +165,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <main>
-      {/* Lowercase <script> for JSON-LD — static data, not executable JS */}
+      {/* Lowercase <script> for JSON-LD, static data, not executable JS */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
