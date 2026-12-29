@@ -12,6 +12,7 @@ import ProductCard from '@/components/redesign/ProductCard';
 import Button from '@/components/redesign/Button';
 import { VEE_WHATSAPP_CHAT } from '@/lib/design-tokens';
 import { trackEvent } from '@/lib/analytics';
+import { getFitProfile, matchesFit, type FitKind } from '@/lib/fitProfile';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -32,6 +33,7 @@ type SortOrder = 'featured' | 'price_asc' | 'price_desc';
 
 interface FilterState {
   category: string;
+  fit: FitKind;
   search: string;
   color: string;
   size: string;
@@ -172,6 +174,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
 
   // Read URL params for SEO-friendly state
   const urlCategory = searchParams?.get('category') ?? 'all';
+  const urlFitRaw = searchParams?.get('fit') ?? 'any';
   const urlSearch = searchParams?.get('search') ?? '';
   const urlPage = parseInt(searchParams?.get('page') ?? '1', 10);
   const urlColor = searchParams?.get('color') ?? '';
@@ -180,6 +183,9 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
   const urlSortRaw = searchParams?.get('sort') ?? 'featured';
 
   const [activeCategory, setActiveCategory] = useState<string>(urlCategory);
+  const [activeFit, setActiveFit] = useState<FitKind>(
+    urlFitRaw === 'made' || urlFitRaw === 'ready' ? urlFitRaw : 'any'
+  );
   const [searchQuery, setSearchQuery] = useState<string>(urlSearch);
   const [activeColor, setActiveColor] = useState<string>(urlColor);
   const [activeSize, setActiveSize] = useState<string>(urlSize);
@@ -203,6 +209,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
   const currentFilters = useCallback(
     (overrides: Partial<FilterState> = {}): FilterState => ({
       category: activeCategory,
+      fit: activeFit,
       search: searchQuery,
       color: activeColor,
       size: activeSize,
@@ -210,7 +217,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
       sort: sortOrder,
       ...overrides,
     }),
-    [activeCategory, searchQuery, activeColor, activeSize, maxPrice, sortOrder]
+    [activeCategory, activeFit, searchQuery, activeColor, activeSize, maxPrice, sortOrder]
   );
 
   // ── Update URL when filters change ──────────────────────────────────────
@@ -218,6 +225,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     (filters: FilterState, page: number) => {
       const params = new URLSearchParams();
       if (filters.category !== 'all') params.set('category', filters.category);
+      if (filters.fit !== 'any') params.set('fit', filters.fit);
       if (filters.search) params.set('search', filters.search);
       if (filters.color) params.set('color', filters.color);
       if (filters.size) params.set('size', filters.size);
@@ -234,6 +242,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
   const applyFilters = (overrides: Partial<FilterState>) => {
     const next = currentFilters(overrides);
     if (overrides.category !== undefined) setActiveCategory(overrides.category);
+    if (overrides.fit !== undefined) setActiveFit(overrides.fit);
     if (overrides.search !== undefined) setSearchQuery(overrides.search);
     if (overrides.color !== undefined) setActiveColor(overrides.color);
     if (overrides.size !== undefined) setActiveSize(overrides.size);
@@ -246,6 +255,11 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
   const handleCategoryChange = (cat: string) => {
     haptic();
     applyFilters({ category: cat });
+  };
+
+  const handleFitChange = (fit: FitKind) => {
+    haptic();
+    applyFilters({ fit });
   };
 
   const handleSearchChange = (val: string) => {
@@ -274,6 +288,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
   const clearFilters = () => {
     haptic();
     setActiveCategory('all');
+    setActiveFit('any');
     setSearchQuery('');
     setActiveColor('');
     setActiveSize('');
@@ -281,7 +296,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     setSortOrder('featured');
     setVisibleCount(PAGE_SIZE);
     syncUrl(
-      { category: 'all', search: '', color: '', size: '', maxPrice: null, sort: 'featured' },
+      { category: 'all', fit: 'any', search: '', color: '', size: '', maxPrice: null, sort: 'featured' },
       1
     );
   };
@@ -295,6 +310,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
 
   const hasActiveFilters =
     activeCategory !== 'all' ||
+    activeFit !== 'any' ||
     Boolean(searchQuery) ||
     Boolean(activeColor) ||
     Boolean(activeSize) ||
@@ -302,8 +318,11 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     sortOrder !== 'featured';
 
   // ── Filter & Sort ────────────────────────────────────────────────────────
-  const filteredAndSorted = useMemo(() => {
-    let result = initialProducts.filter((p) => {
+  // Every filter except Fit, so the Fit counts below stay honest while a
+  // fit is selected. Fit itself comes from the Sanity sizes array only:
+  // Bespoke in sizes is Made to Measure, a standard size is Ready to Wear.
+  const matchesOtherFilters = useCallback(
+    (p: Product) => {
       const matchesCat = activeCategory === 'all' || p.cat === activeCategory;
       const matchesSearch =
         !searchQuery ||
@@ -316,12 +335,29 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
       const matchesSize = !activeSize || (p.sizes ?? []).includes(activeSize);
       const matchesPrice = maxPrice === null || (p.price ?? 0) <= maxPrice;
       return matchesCat && matchesSearch && matchesColor && matchesSize && matchesPrice;
-    });
+    },
+    [activeCategory, searchQuery, activeColor, activeSize, maxPrice]
+  );
+
+  const fitCounts = useMemo(() => {
+    const pool = initialProducts.filter(matchesOtherFilters);
+    return {
+      any: pool.length,
+      made: pool.filter((p) => matchesFit(p.sizes, 'made')).length,
+      ready: pool.filter((p) => matchesFit(p.sizes, 'ready')).length,
+    };
+  }, [initialProducts, matchesOtherFilters]);
+
+  const filteredAndSorted = useMemo(() => {
+    let result = initialProducts.filter(
+      (p) => matchesOtherFilters(p) && matchesFit(p.sizes, activeFit)
+    );
 
     if (sortOrder === 'price_asc') result = [...result].sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
     else if (sortOrder === 'price_desc') result = [...result].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
     else if (
       activeCategory === 'all' &&
+      activeFit === 'any' &&
       !searchQuery &&
       !activeColor &&
       !activeSize &&
@@ -332,7 +368,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     }
 
     return result;
-  }, [initialProducts, activeCategory, searchQuery, activeColor, activeSize, maxPrice, sortOrder]);
+  }, [initialProducts, matchesOtherFilters, activeCategory, activeFit, searchQuery, activeColor, activeSize, maxPrice, sortOrder]);
 
   const emptyTrackedRef = useRef<string>('');
   useEffect(() => {
@@ -340,6 +376,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
       // Once per filter combination, and never send the raw search term.
       const key = [
         activeCategory,
+        activeFit,
         searchQuery.trim().toLowerCase(),
         activeColor,
         activeSize,
@@ -353,7 +390,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
         has_search_term: Boolean(searchQuery.trim()),
       });
     }
-  }, [initialProducts.length, filteredAndSorted.length, activeCategory, searchQuery, activeColor, activeSize, maxPrice]);
+  }, [initialProducts.length, filteredAndSorted.length, activeCategory, activeFit, searchQuery, activeColor, activeSize, maxPrice]);
 
   const visibleProducts = filteredAndSorted.slice(0, visibleCount);
   const hasMore = visibleCount < filteredAndSorted.length;
@@ -363,8 +400,8 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     return `${c.symbol}${Math.round(c.value).toLocaleString()}`;
   })();
 
-  const openStylist = () => {
-    trackEvent('ai_stylist_open', { page_path: '/shop' });
+  const openStylist = (source: string = 'toolbar') => {
+    trackEvent('ai_stylist_open', { page_path: '/shop', source });
     setIsQuizOpen(true);
   };
 
@@ -386,8 +423,8 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
               The Collection
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-vee-line">
-              Browse every piece in the collection. Filter by category, colour, size and
-              price, or open a piece to see its sizes, colours and price.
+              Pieces made to your measurements, alongside ready-to-wear essentials.
+              Every commission includes a fitting at no charge.
             </p>
             <p className="mt-3 text-sm font-semibold">
               {initialProducts.length > 0
@@ -416,7 +453,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
               )}
               <button
                 type="button"
-                onClick={openStylist}
+                onClick={() => openStylist('toolbar')}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-vee border border-vee-navy px-4 text-sm font-semibold text-vee-navy transition-colors hover:bg-vee-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
               >
                 <Sparkles size={16} aria-hidden="true" />
@@ -498,6 +535,34 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
                     />
                   ))}
                 </div>
+              </fieldset>
+
+              {/* Fit: Made to Measure versus Ready to Wear, from Sanity sizes */}
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold text-vee-charcoal">Fit</legend>
+                <div className="flex flex-col">
+                  <CategoryItem
+                    label="Any fit"
+                    isActive={activeFit === 'any'}
+                    onClick={() => handleFitChange('any')}
+                    count={fitCounts.any}
+                  />
+                  <CategoryItem
+                    label="Made to Measure"
+                    isActive={activeFit === 'made'}
+                    onClick={() => handleFitChange('made')}
+                    count={fitCounts.made}
+                  />
+                  <CategoryItem
+                    label="Ready to Wear"
+                    isActive={activeFit === 'ready'}
+                    onClick={() => handleFitChange('ready')}
+                    count={fitCounts.ready}
+                  />
+                </div>
+                <p className="mt-2 px-3 text-xs leading-relaxed text-vee-slate-500">
+                  A piece offered both ways appears in both.
+                </p>
               </fieldset>
 
               {/* Colour */}
@@ -628,9 +693,9 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
               {filteredAndSorted.length > 0 ? (
                 <>
                   <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6 2xl:grid-cols-4">
-                    {visibleProducts.map((product) => {
+                    {visibleProducts.flatMap((product, index) => {
                       const price = convert(product.price ?? 0);
-                      return (
+                      const card = (
                         <ProductCard
                           key={product._id}
                           name={product.name}
@@ -638,6 +703,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
                           priceLabel={`${price.symbol}${Math.round(price.value).toLocaleString()}`}
                           tag={product.tag}
                           description={product.desc}
+                          fitLine={getFitProfile(product.sizes).fitLine || undefined}
                           imageSrc={product.src}
                           imageAlt={`${product.name}, Vee Clothing Company`}
                           onQuickView={() => {
@@ -650,6 +716,59 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
                           }}
                         />
                       );
+                      const breaks = [];
+                      if (index === 5 && visibleProducts.length > 6) {
+                        breaks.push(
+                          <section
+                            key="break-fitting"
+                            className="col-span-full rounded-vee bg-vee-navy-deep px-6 py-8 text-white sm:px-8 lg:py-10"
+                          >
+                            <h2 className="max-w-xl text-2xl font-bold leading-tight tracking-tight lg:text-3xl">
+                              Not between sizes. Just your size.
+                            </h2>
+                            <p className="mt-3 max-w-xl text-base leading-relaxed text-vee-line">
+                              Every bespoke piece starts with a fitting.
+                            </p>
+                            <div className="mt-6">
+                              <Button
+                                href={VEE_WHATSAPP_CHAT}
+                                external
+                                variant="inverse"
+                                data-analytics-position="shop-grid-fitting"
+                              >
+                                Book a fitting
+                              </Button>
+                            </div>
+                          </section>
+                        );
+                      }
+                      if (index === 11 && visibleProducts.length > 12) {
+                        breaks.push(
+                          <section
+                            key="break-stylist"
+                            className="col-span-full rounded-vee border border-vee-line-soft bg-vee-cream px-6 py-8 sm:px-8 lg:py-10"
+                          >
+                            <h2 className="max-w-xl text-2xl font-bold leading-tight tracking-tight text-vee-charcoal lg:text-3xl">
+                              Not sure what to wear?
+                            </h2>
+                            <p className="mt-3 max-w-xl text-base leading-relaxed text-vee-slate-700">
+                              Tell our AI stylist about the occasion and get a look put
+                              together for you.
+                            </p>
+                            <div className="mt-6">
+                              <button
+                                type="button"
+                                onClick={() => openStylist('grid_panel')}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-vee bg-vee-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-vee-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
+                              >
+                                <Sparkles size={16} aria-hidden="true" />
+                                Try the stylist
+                              </button>
+                            </div>
+                          </section>
+                        );
+                      }
+                      return [card, ...breaks];
                     })}
                   </div>
 
@@ -661,7 +780,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
                         onClick={handleLoadMore}
                         className="min-h-[44px] rounded-vee border border-vee-navy px-8 py-3 text-sm font-semibold text-vee-navy transition-colors hover:bg-vee-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
                       >
-                        Load more, {filteredAndSorted.length - visibleCount} remaining
+                        Load more pieces, {filteredAndSorted.length - visibleCount} remaining
                       </button>
                       <p className="text-sm text-vee-slate-600">
                         Showing {visibleCount} of {filteredAndSorted.length}
@@ -672,14 +791,14 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
               ) : (
                 <div className="rounded-vee border border-vee-line-soft bg-vee-cream px-6 py-14 text-center">
                   <h2 className="mb-3 text-xl font-bold text-vee-charcoal">
-                    No pieces match that selection
+                    Nothing matches all of that
                   </h2>
                   <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed text-vee-slate-700">
-                    View the full collection, or speak to the Business team about corporate
-                    uniforms and executive wear.
+                    Raise the price or remove a filter. We can also make it for you.
                   </p>
                   <div className="flex flex-wrap justify-center gap-3">
-                    <Button onClick={clearFilters}>View all pieces</Button>
+                    <Button onClick={clearFilters}>Clear filters</Button>
+                    <Button onClick={clearFilters} variant="outline">View all pieces</Button>
                     <Button href="/services/business?from=shop-empty" variant="outline">
                       Business services
                     </Button>

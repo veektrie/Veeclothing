@@ -9,6 +9,7 @@ import { useQuickViewStore } from '@/store/useQuickViewStore';
 import { useCartStore } from '@/store/useCartStore';
 import { useCurrencyStore } from '@/store/useCurrencyStore';
 import toast from 'react-hot-toast';
+import { getFitProfile } from '@/lib/fitProfile';
 
 export default function QuickViewModal() {
     const { isOpen, product, closeQuickView } = useQuickViewStore();
@@ -21,7 +22,7 @@ export default function QuickViewModal() {
     // Reset selection when product changes
     useEffect(() => {
         if (product) {
-            setSelectedSize(product.sizes?.[0] || '');
+            setSelectedSize(getFitProfile(product.sizes).bespokeOnly ? 'Bespoke' : product.sizes?.[0] || '');
             setSelectedColor(product.colors?.[0] || null);
         }
     }, [product]);
@@ -151,8 +152,17 @@ export default function QuickViewModal() {
                                 </div>
                             )}
 
+                            {getFitProfile(product.sizes).bespokeOnly && (
+                                <div className="mb-8 rounded-vee border border-vee-line-soft bg-vee-wash-soft p-4">
+                                    <p className="text-sm font-semibold text-vee-charcoal">Bespoke only, no size to choose</p>
+                                    <p className="mt-1 text-sm leading-relaxed text-vee-slate-700">
+                                        We cut this piece to your measurements. We contact you to book the fitting.
+                                    </p>
+                                </div>
+                            )}
+
                             {/* Sizes */}
-                            {product.sizes && product.sizes.length > 0 && (
+                            {!getFitProfile(product.sizes).bespokeOnly && product.sizes && product.sizes.length > 0 && (
                                 <div className="mb-8">
                                     <div className="flex justify-between items-center mb-3">
                                         <span className="font-sans text-[10px] tracking-[0.2em] uppercase text-[#1C1C1E] font-bold">Size</span>
