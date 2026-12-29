@@ -12,7 +12,7 @@ import { ShoppingBag, ArrowRight } from 'lucide-react';
 const CATEGORY_SHORTCUTS = [
   { label: 'Bespoke Suits', href: '/shop?category=bespoke' },
   { label: 'Kaftans',       href: '/shop?category=kaftan'  },
-  { label: 'Corporate',     href: '/shop?category=corporate' },
+  { label: 'Corporate',     href: '/services/business?from=corporate-shop' },
   { label: 'Hoodies',       href: '/shop?category=hoodies' },
   { label: 'All Pieces →',  href: '/shop'                  },
 ];

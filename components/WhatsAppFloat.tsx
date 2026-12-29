@@ -21,11 +21,6 @@ export default function WhatsAppFloat() {
 
   if (!visible) return null;
 
-  const handleOpen = (e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault();
-    window.open(WHATSAPP_URL, '_blank', 'noopener,noreferrer');
-  };
-
   return (
     <div className="fixed bottom-6 left-6 z-[900] flex items-center gap-3">
       <AnimatePresence>
@@ -56,8 +51,7 @@ export default function WhatsAppFloat() {
         rel="noopener noreferrer"
         aria-label="Chat with a tailor on WhatsApp"
         id="whatsapp-float"
-        onClick={handleOpen}
-        onTouchEnd={handleOpen}
+        data-analytics-position="whatsapp-float"
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 22, delay: 0.1 }}

@@ -17,13 +17,13 @@ export const metadata: Metadata = {
     title: 'The Private Commission | Bespoke Tailoring',
     description:
       'We engineer personal infrastructure for executives. Precision bespoke tailoring built for authority and performance in Lagos and beyond.',
-    url: 'https://veeclothingcompany.com/services/individual',
+    url: 'https://www.veeclothingcompany.com/services/individual',
     siteName: 'Vee Clothing Company',
     locale: 'en_NG',
     type: 'website',
   },
   alternates: {
-    canonical: 'https://veeclothingcompany.com/services/individual',
+    canonical: 'https://www.veeclothingcompany.com/services/individual',
   },
 };
 

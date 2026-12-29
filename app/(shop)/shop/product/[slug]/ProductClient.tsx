@@ -1,4 +1,5 @@
 'use client';
+import { trackEvent } from '@/lib/analytics';
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -106,6 +107,7 @@ export default function ProductClient({ product, relatedProducts, complementaryP
             monogramText: hasMonogram ? monogramText.toUpperCase() : undefined,
             measurements: (selectedSize?.toLowerCase() === 'bespoke' && useMeasurementStore.getState().hasProfile) ? (useMeasurementStore.getState().measurements as any) : undefined,
         });
+        trackEvent('add_to_cart', { page_path: window.location.pathname, item_name: product.name, source: isBuyNow ? 'buy_now' : 'product_page' });
         toast.success(`${product.name} added to your cart.`);
         setTimeout(() => {
             setIsAdding(false);

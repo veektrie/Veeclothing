@@ -89,8 +89,8 @@ const services = [
         description: 'Your completed commission is presented in our signature navy garment box, wrapped in acid-free tissue. We schedule a private delivery or studio collection appointment at your convenience.'
       },
       {
-        name: 'Lifetime Maintenance Programme',
-        description: 'Every commission comes with our lifetime maintenance commitment. We re-press, re-line, and adjust your garments as your body and lifestyle evolve — at no additional cost for the first three years.'
+        name: '3-Year Maintenance Programme',
+        description: 'Every commission includes complimentary maintenance for the first three years. We re-press, re-line, and adjust your garments as your body and lifestyle evolve.'
       },
       {
         name: 'Priority Commission Status',
@@ -223,7 +223,7 @@ export default function IndividualServicesPage() {
                 ))}
               </div>
 
-              <Link href="https://wa.me/c/2348103031020" target="_blank">
+              <Link href="https://wa.me/2348103031020?text=Hello%2C%20I%27d%20like%20to%20speak%20with%20a%20tailor%20about%20a%20commission." target="_blank" rel="noopener noreferrer" data-analytics-position="individual-commission">
                 <button style={{
                   marginTop: 40, background: 'white', color: '#1A5276', border: 'none',
                   padding: '14px 32px', borderRadius: 999, fontWeight: 700, fontSize: 14,

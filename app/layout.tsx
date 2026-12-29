@@ -7,6 +7,7 @@ import QuickViewModal from "@/components/QuickViewModal";
 import CustomCursor from "@/components/CustomCursor";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import ExitIntentPopup from "@/components/ExitIntentPopup";
+import AnalyticsEvents from "@/components/AnalyticsEvents";
 import { Inter } from 'next/font/google';
 import "./globals.css";
 import type { Metadata } from 'next';
@@ -187,7 +188,7 @@ export default function RootLayout({
             gtag('config', 'G-BJ0RRN35YS');
           `}
         </Script>
-        {/* Clarity tracking code for https://veeclothingcompany.com/ */}
+        {/* Clarity tracking code for https://www.veeclothingcompany.com/ */}
         <Script id="microsoft-clarity" strategy="afterInteractive">
           {`
             (function(c,l,a,r,i,t,y){
@@ -200,6 +201,7 @@ export default function RootLayout({
       </head>
       <body className="relative bg-white dark:bg-charcoal text-[#1C1C1E] dark:text-off-white transition-colors duration-500">
         <ThemeProvider>
+          <AnalyticsEvents />
           <GSAPInitializer />
           <SmoothScroll>
           <Toaster

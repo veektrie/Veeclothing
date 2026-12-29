@@ -16,7 +16,7 @@ const lookbookItems = [
 ];
 
 const Lookbook = () => {
-  const whatsappUrl = 'https://wa.me/c/2348103031020';
+  const whatsappUrl = 'https://wa.me/2348103031020?text=Hello%2C%20I%27d%20like%20to%20speak%20with%20a%20tailor%20about%20a%20commission.';
 
   return (
     <section className="lookbook-section" id="collection">

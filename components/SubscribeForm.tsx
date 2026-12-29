@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 
 export default function SubscribeForm() {
   const [email, setEmail] = useState("");
@@ -32,6 +33,7 @@ export default function SubscribeForm() {
         throw new Error(data.error || "Failed to subscribe");
       }
 
+      trackEvent("generate_lead", { method: "newsletter" });
       setStatus("success");
       setMessage(data.message);
       setEmail(""); // Clear the input

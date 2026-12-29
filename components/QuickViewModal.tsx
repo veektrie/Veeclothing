@@ -1,4 +1,5 @@
 'use client';
+import { trackEvent } from '@/lib/analytics';
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -60,6 +61,7 @@ export default function QuickViewModal() {
             color: selectedColor?.name,
         });
 
+        trackEvent('add_to_cart', { page_path: window.location.pathname, item_name: product.name || product.label, source: 'quick_view' });
         toast.success(`${product.name || product.label} added to your commission.`);
         closeQuickView();
     };

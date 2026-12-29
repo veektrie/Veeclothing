@@ -17,13 +17,13 @@ export const metadata: Metadata = {
     title: 'The Corporate Atelier | B2B Procurement',
     description:
       'Transitioning organizations from standard uniforms to cohesive, high-end corporate wardrobes. Science-based scaling for elite workforces.',
-    url: 'https://veeclothingcompany.com/services/business',
+    url: 'https://www.veeclothingcompany.com/services/business',
     siteName: 'Vee Clothing Company',
     locale: 'en_NG',
     type: 'website',
   },
   alternates: {
-    canonical: 'https://veeclothingcompany.com/services/business',
+    canonical: 'https://www.veeclothingcompany.com/services/business',
   },
 };
 

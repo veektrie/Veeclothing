@@ -2,6 +2,7 @@ import { client } from "@/lib/sanity";
 import { groq } from "next-sanity";
 import ShopClient from "./ShopClient";
 import { Suspense } from "react";
+import { correctProductDescriptions } from "@/lib/productCorrections";
 
 // Fetch products and format the data to match what your UI expects
 const shopQuery = groq`*[_type == "product"] | order(_createdAt desc) {
@@ -28,7 +29,7 @@ export const metadata = {
 export const revalidate = 60; // Optional: Revalidate cache every 60 seconds
 
 export default async function ShopPage() {
-  const products = await client.fetch(shopQuery);
+  const products = correctProductDescriptions(await client.fetch(shopQuery));
 
   return (
     <Suspense fallback={<div className="min-h-screen bg-white flex items-center justify-center">Loading Shop...</div>}>

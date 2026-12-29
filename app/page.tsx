@@ -1,4 +1,5 @@
 import { client } from "@/lib/sanity";
+import { correctProductDescriptions } from "@/lib/productCorrections";
 import { groq } from "next-sanity";
 
 import Hero, { type FeaturedProduct } from '../components/landingPages/Hero';
@@ -44,7 +45,7 @@ import AnimatedSection from '@/components/AnimatedSection';
 
 export default async function Home() {
   const articles = await client.fetch(latestArticlesQuery);
-  const products = await client.fetch(shopPreviewQuery);
+  const products = correctProductDescriptions(await client.fetch(shopPreviewQuery));
 
   return (
     <main className="overflow-hidden">

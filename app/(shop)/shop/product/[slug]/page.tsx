@@ -3,6 +3,7 @@ import { groq } from "next-sanity";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductClient from "./ProductClient";
+import { correctedDescription, correctProductDescriptions } from "@/lib/productCorrections";
 import { Metadata } from 'next';
 
 export const revalidate = 60;
@@ -47,6 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   );
 
   if (!product) return { title: "Product Not Found | Vee Clothing" };
+  product.description = correctedDescription(slug, product.description);
 
   return {
     title: `${product.name} | Bespoke Tailoring | Vee Clothing`,
@@ -88,8 +90,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!product) {
     notFound();
   }
+  // Audit 2.5: corrected copy wins over the Sanity record until it is fixed there.
+  product.desc = correctedDescription(slug, product.desc);
+  if (product.longDesc && product.desc && correctedDescription(slug, undefined) === product.desc) {
+    product.longDesc = product.desc;
+  }
 
-  const relatedProducts = await client.fetch(
+  const relatedProducts = correctProductDescriptions(await client.fetch(
     groq`*[_type == "product" && category == $category && _id != $currentId][0...4] {
       _id,
       name,
@@ -100,10 +107,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       "src": image.asset->url
     }`,
     { category: product.cat || null, currentId: product._id }
-  );
+  ));
 
   const compCats = getComplementaryCategories(product.cat);
-  const complementaryProducts = await client.fetch(
+  const complementaryProducts = correctProductDescriptions(await client.fetch(
     groq`*[_type == "product" && category in $compCats && _id != $currentId][0...4] {
       _id,
       name,
@@ -114,7 +121,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       "src": image.asset->url
     }`,
     { compCats, currentId: product._id }
-  );
+  ));
 
   // Calculate aggregate rating if reviews exist
   const reviews = product.reviews || [];

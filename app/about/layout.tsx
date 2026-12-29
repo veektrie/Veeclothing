@@ -17,13 +17,13 @@ export const metadata: Metadata = {
     title: 'About Vee Clothing Company | Lagos Bespoke Menswear Atelier',
     description:
       'A Lagos-based atelier for executive menswear and corporate uniform solutions. Built on precision, discretion, and long-term quality.',
-    url: 'https://veeclothingcompany.com/about',
+    url: 'https://www.veeclothingcompany.com/about',
     siteName: 'Vee Clothing Company',
     locale: 'en_NG',
     type: 'website',
   },
   alternates: {
-    canonical: 'https://veeclothingcompany.com/about',
+    canonical: 'https://www.veeclothingcompany.com/about',
   },
 };
 

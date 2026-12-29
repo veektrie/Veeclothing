@@ -38,8 +38,8 @@ const steps = [
   {
     id: '04',
     title: 'Ready to Wear',
-    description: 'Your garment is delivered in bespoke protective packaging, complete with a lifetime maintenance guide. Your style, always available on-demand.',
-    features: ['Lifetime maintenance', 'Bespoke protective box', 'Priority commission status'],
+    description: 'Your garment is delivered in bespoke protective packaging, complete with a 3-year maintenance guide. Your style, always available on-demand.',
+    features: ['3-year maintenance', 'Bespoke protective box', 'Priority commission status'],
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
@@ -100,7 +100,7 @@ const LightCard = ({ step, wide = false }: { step: typeof steps[0], wide?: boole
 );
 
 export default function BespokeProcess() {
-  const whatsappUrl = 'https://wa.me/c/2348103031020';
+  const whatsappUrl = 'https://wa.me/2348103031020?text=Hello%2C%20I%27d%20like%20to%20speak%20with%20a%20tailor%20about%20a%20commission.';
 
   return (
     <section id="bespoke" style={{ background: '#F8FAFC', padding: '100px 0' }}>

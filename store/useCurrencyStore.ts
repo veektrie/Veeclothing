@@ -32,8 +32,12 @@ export const useCurrencyStore = create<CurrencyStore>()(
             rates: { NGN: 1, USD: 0.00067, GBP: 0.00053, EUR: 0.00062 }, // Fallback rates
             hasAutoDetected: false,
             detectedCity: null,
-            setCurrency: (currency) => set({ currency }),
+            // A manual choice always wins and is never overwritten later.
+            setCurrency: (currency) => set({ currency, hasAutoDetected: true }),
             fetchRates: async () => {
+                // Prices are set in naira. Only fetch rates for a visitor
+                // who has chosen another currency.
+                if (get().currency === 'NGN') return;
                 try {
                     // Fetch real rates base on NGN if possible, or base USD
                     const res = await fetch('https://open.er-api.com/v6/latest/NGN');
@@ -46,27 +50,13 @@ export const useCurrencyStore = create<CurrencyStore>()(
                 }
             },
             autoDetectCurrency: async () => {
-                const { hasAutoDetected, setCurrency } = get();
-                if (hasAutoDetected) return;
-                try {
-                    const res = await fetch('https://ipapi.co/json/');
-                    const data = await res.json();
-                    if (data && data.country_code) {
-                        const code = data.country_code;
-                        if (code === 'NG') setCurrency('NGN');
-                        else if (code === 'GB') setCurrency('GBP');
-                        else if (['FR','DE','IT','ES','NL','BE','AT','IE','PT','FI','GR','CY','MT','LU','SK','SI','EE','LV','LT'].includes(code)) setCurrency('EUR');
-                        else setCurrency('USD');
-
-                        if (data.city) {
-                            set({ detectedCity: data.city });
-                        }
-                    }
-                    set({ hasAutoDetected: true });
-                } catch (error) {
-                    console.error('Failed to auto-detect currency', error);
-                    set({ hasAutoDetected: true });
-                }
+                // Currency flip fix (audit 2.6): prices are set in naira and
+                // checkout charges naira, so every visitor starts in NGN and
+                // only their own selector choice changes it. The old IP
+                // geolocation lookup overwrote NGN after first paint, which
+                // is the flip the audit recorded. Do not reintroduce it
+                // without server-side detection before first paint.
+                if (!get().hasAutoDetected) set({ hasAutoDetected: true });
             },
             convert: (amount: number) => {
                 const { currency, rates } = get();
