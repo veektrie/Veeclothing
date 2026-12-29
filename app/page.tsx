@@ -6,11 +6,10 @@ import Hero, { type FeaturedProduct } from '../components/landingPages/Hero';
 
 
 import HomepageSections, { type HomepageProduct } from '@/components/redesign/home/HomepageSections';
+import BookingForm from '@/components/redesign/home/BookingForm';
 import SocialProofRibbon from '@/components/landingPages/SocialProofRibbon';
 import Journal from '@/components/landingPages/Journal';
 import FAQSection from '@/components/landingPages/FAQ';
-import Contact from '@/components/landingPages/Contact';
-import CTABanner from '@/components/landingPages/CTABanner';
 import TrustBar from '@/components/TrustBar';
 
 const latestArticlesQuery = groq`*[_type == "blog"] | order(publishedAt desc)[0...3] {
@@ -38,7 +37,6 @@ const shopPreviewQuery = groq`*[_type == "product"] | order(_createdAt desc)[0..
   colors[]{name, hex}
 }`;
 
-import AnimatedSection from '@/components/AnimatedSection';
 
 export default async function Home() {
   const articles = await client.fetch(latestArticlesQuery);
@@ -54,28 +52,20 @@ export default async function Home() {
           new trusted-by strip and its brands, logos and marquee stay. */}
       <TrustBar />
 
-      {/* Tranche 2 homepage, below the hero only. Hero untouched. */}
+      {/* Homepage below the hero, restored from the redesign zip
+          (Main.dc.html) 29 Dec 2026: Featured Drop, category rail,
+          occasion tabs, craft measurements, steps, uniforms.
+          Hero and trust bar untouched. The generic newsletter block
+          that was not in the zip is removed from the homepage. */}
       <HomepageSections products={products as HomepageProduct[]} />
 
-      <AnimatedSection>
-        <SocialProofRibbon />
-      </AnimatedSection>
+      <SocialProofRibbon />
 
-      <AnimatedSection>
-        <Journal articles={articles} />
-      </AnimatedSection>
+      <FAQSection />
 
-      <AnimatedSection>
-        <FAQSection />
-      </AnimatedSection>
+      <BookingForm />
 
-      <AnimatedSection>
-        <Contact />
-      </AnimatedSection>
-
-      <AnimatedSection>
-        <CTABanner />
-      </AnimatedSection>
+      <Journal articles={articles} />
     </main>
   );
 }

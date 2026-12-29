@@ -78,7 +78,7 @@ const SocialProofRibbon = () => {
               className="text-[clamp(2.5rem,6vw,4.5rem)] font-extrabold text-[#1C1C1E] leading-[1.05] tracking-tight"
             >
               What clients say <br />
-              <span className="testimonials-dim-text">about the fit.</span>
+              <span className="testimonials-dim-text">after wearing it</span>
             </motion.h2>
             <p className="mt-6 max-w-[560px] text-[16px] leading-relaxed text-[#475569]">
               Suits for the boardroom, agbada and kaftans for family occasions, and uniforms for executive teams.
