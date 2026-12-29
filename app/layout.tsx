@@ -1,5 +1,5 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import Header from "@/components/redesign/Header";
+import Footer from "@/components/redesign/Footer";
 import SmoothScroll from "@/components/SmoothScroll";
 import GSAPInitializer from "@/components/GSAPInitializer";
 import CartDrawer from "@/components/CartDrawer";
@@ -221,7 +221,7 @@ export default function RootLayout({
               },
             }}
           />
-          <Navbar />
+          <Header />
           <CustomCursor />
           <CartDrawer />
           <QuickViewModal />

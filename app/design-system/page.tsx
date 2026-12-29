@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Button from "@/components/redesign/Button";
-import Footer from "@/components/redesign/Footer";
-import Header from "@/components/redesign/Header";
+import { Marquee, Reveal } from "@/components/redesign/motion";
 import ProductCard from "@/components/redesign/ProductCard";
 import Section from "@/components/redesign/Section";
 import {
@@ -12,10 +12,10 @@ import {
 import { veeColors, VEE_WHATSAPP_CHAT } from "@/lib/design-tokens";
 
 /**
- * Internal style page for the redesign (Tranche 1 acceptance check).
- * Not linked from anywhere and excluded from search. It renders the
- * tokens and shared components so Victory can review the system
- * before any live page adopts it.
+ * Internal style page for the redesign. Not linked from anywhere and
+ * excluded from search. It renders the tokens, shared components and
+ * motion primitives so Victory can review the system in one place.
+ * The header and footer come from app/layout.tsx.
  */
 export const metadata: Metadata = {
   title: "Design system (internal)",
@@ -27,11 +27,10 @@ const swatches = Object.entries(veeColors);
 export default function DesignSystemPage() {
   return (
     <main className="bg-white font-inter text-vee-charcoal">
-      <Header />
-
       <Section
+        className="pt-20"
         heading="Vee redesign design system"
-        subline="Tranche 1. Tokens and shared components only. No live page has changed yet. Gold is the single accent, used rarely. Rounding is 6px. No pills, no eyebrow text, no gradients."
+        subline="Tokens, shared components and motion. The header and footer around this page are the ones every page uses. Gold is the single accent, used rarely. Rounding is 6px. No pills, no eyebrow text, no gradients."
       >
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {swatches.map(([name, hex]) => (
@@ -122,6 +121,48 @@ export default function DesignSystemPage() {
       </Section>
 
       <Section
+        heading="Motion"
+        subline="Blocks rise in once as you reach them. The strip pauses on hover. With reduced motion switched on, everything here stays still."
+      >
+        <div className="grid gap-4 sm:grid-cols-3">
+          {["First block", "Second block", "Third block"].map((label, index) => (
+            <Reveal
+              key={label}
+              delay={index * 120}
+              className="rounded-vee border border-vee-line-soft p-6 font-semibold"
+            >
+              {label}
+            </Reveal>
+          ))}
+        </div>
+
+        <Marquee
+          ariaLabel="Example moving strip"
+          className="mt-8 rounded-vee bg-vee-navy-deep py-4 text-white"
+        >
+          {["Suits", "Kaftans", "Agbada", "Uniforms"].map((item) => (
+            <span key={item} className="px-8 text-lg font-semibold">
+              {item}
+            </span>
+          ))}
+        </Marquee>
+
+        <div className="mt-8 flex flex-wrap items-center gap-6">
+          <div className="vee-hover-zoom rounded-vee bg-vee-navy p-8">
+            <Image
+              loading="eager"
+              src="/VCC-white.png"
+              alt="Vee Clothing Company logo, hover to zoom"
+              width={150}
+              height={70}
+              className="h-[70px] w-[150px] object-contain"
+            />
+          </div>
+          <Button className="vee-press">Press and hold</Button>
+        </div>
+      </Section>
+
+      <Section
         tone="navy"
         heading="Dark section"
         subline="One editorial break per page, not a repeating pattern. Text stays plain and specific."
@@ -130,8 +171,6 @@ export default function DesignSystemPage() {
           Message us on WhatsApp
         </Button>
       </Section>
-
-      <Footer />
     </main>
   );
 }
