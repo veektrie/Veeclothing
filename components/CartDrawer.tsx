@@ -134,7 +134,7 @@ export default function CartDrawer() {
                     <div className="flex flex-col gap-3">
                         {items.map((item) => (
                             <div
-                                key={`${item.id}-${item.size}-${item.color}-${item.monogramText}`}
+                                key={`${item.id}-${item.size}-${item.color}-${item.monogramText}-${JSON.stringify(item.measurements ?? {})}`}
                                 className="bg-white rounded-2xl border border-black/[0.05] p-4 flex gap-4 shadow-sm"
                             >
                                 <div className="relative w-20 aspect-[4/5] rounded-xl overflow-hidden bg-[#F8FAFC] shrink-0">
@@ -146,7 +146,7 @@ export default function CartDrawer() {
                                             {item.name}
                                         </h4>
                                         <button
-                                            onClick={() => removeItem(item.id, item.size, item.color, item.monogramText)}
+                                            onClick={() => removeItem(item.id, item.size, item.color, item.monogramText, item.measurements)}
                                             aria-label={`Remove ${item.name}`}
                                             className="text-[#94a3b8] hover:text-red-400 transition-colors flex-shrink-0"
                                         >
@@ -175,7 +175,7 @@ export default function CartDrawer() {
                                             {convert((item.price ?? 0) * item.quantity).symbol}{convert((item.price ?? 0) * item.quantity).value.toLocaleString()}
                                         </p>
                                         <div className="flex items-center gap-2 bg-[#F8FAFC] rounded-full px-2 py-1 border border-black/[0.05]">
-                                            <button onClick={() => decreaseQuantity(item.id, item.size, item.color, item.monogramText)} aria-label="Decrease" className="w-5 h-5 rounded-full flex items-center justify-center text-[#64748b] hover:text-[#1A5276] hover:bg-white transition-all">
+                                            <button onClick={() => decreaseQuantity(item.id, item.size, item.color, item.monogramText, item.measurements)} aria-label="Decrease" className="w-5 h-5 rounded-full flex items-center justify-center text-[#64748b] hover:text-[#1A5276] hover:bg-white transition-all">
                                                 <Minus className="w-2.5 h-2.5" />
                                             </button>
                                             <span className="text-[#1C1C1E] text-[11px] font-bold w-4 text-center tabular-nums">{item.quantity}</span>

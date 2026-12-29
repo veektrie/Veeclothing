@@ -6,6 +6,8 @@ import { PortableText } from "@portabletext/react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Button from "@/components/redesign/Button";
+import Reveal from "@/components/redesign/Reveal";
+import Section from "@/components/redesign/Section";
 import { PageHeader } from "@/components/redesign/PageParts";
 import { VEE_WHATSAPP_CHAT } from "@/lib/design-tokens";
 
@@ -188,8 +190,18 @@ export default async function JournalArticlePage({
           </div>
         </article>
 
+        <Section
+          tone="cream"
+          heading="Wear what you just read about"
+          subline="Browse the pieces already in the shop."
+        >
+          <Reveal>
+            <Button href="/shop">See the collection</Button>
+          </Reveal>
+        </Section>
+
         <section aria-labelledby="article-cta-heading" className="bg-vee-navy-deep text-white">
-          <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+          <Reveal className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
             <h2
               id="article-cta-heading"
               className="max-w-2xl text-2xl font-bold leading-tight tracking-tight lg:text-3xl"
@@ -210,7 +222,7 @@ export default async function JournalArticlePage({
                 Start a commission on WhatsApp
               </Button>
             </div>
-          </div>
+          </Reveal>
         </section>
       </div>
     </main>
