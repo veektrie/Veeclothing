@@ -1,5 +1,13 @@
 'use client';
-import { motion } from 'framer-motion';
+
+/**
+ * Homepage blog teaser restored from Victory's redesign zip
+ * (Main.dc.html): "From the blog", "Read all stories", three named
+ * stories with category and read time. Titles, categories, images
+ * and read times come from Sanity. No pills, no gradients, 6px
+ * rounding, hover lift disabled under prefers-reduced-motion.
+ */
+
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -15,124 +23,72 @@ interface Article {
   readTime: string;
 }
 
-interface JournalProps {
-  articles: Article[];
-}
+const Journal = ({ articles }: { articles: Article[] }) => {
+  const stories = articles.slice(0, 3);
 
-function formatDate(dateStr: string) {
-  if (!dateStr) return '';
-  return new Date(dateStr).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-const Journal = ({ articles }: JournalProps) => {
   return (
-    <section id="journal" style={{ background: '#ffffff', padding: 'clamp(60px, 10vw, 100px) 0' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 clamp(16px, 5vw, 32px)' }}>
-
-        {/* Header */}
-
-          <div className="flex flex-col items-center gap-4 mb-16">
-            <h2 style={{
-              fontFamily: 'Inter, sans-serif',
-              fontSize: 'clamp(1.8rem, 5vw, 3rem)',
-              fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.1,
-              color: '#1C1C1E', margin: 0, maxWidth: 560, textAlign: 'center'
-            }}>
-              Stories About <em style={{ color: '#1A5276', fontStyle: 'normal' }}>Style & Craft</em>
-            </h2>
-          </div>
-
-
-        {/* Responsive Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {articles.length === 0 ? (
-            // Skeleton placeholders
-            [0, 1, 2].map(i => (
-              <div key={i} className="bg-[#F8FAFC] rounded-[20px] h-[420px] animate-pulse" />
-            ))
-          ) : (
-            articles.map((a, i) => (
-              <motion.div
-                key={a._id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                viewport={{ once: true }}
-              >
-                <Link href={`/blog/${a.slug}`} className="block no-underline group">
-                  <div
-                    className="bg-white rounded-[20px] border border-black/[0.07] overflow-hidden transition-all duration-300 group-hover:shadow-xl group-hover:shadow-blue-900/5 group-hover:border-blue-900/10 group-hover:-translate-y-1.5"
-                  >
-                    {/* Cover Image */}
-                    <div className="relative w-full h-[200px] bg-[#F0F4F8] overflow-hidden">
-                      {a.imageUrl ? (
-                        <Image
-                          src={a.imageUrl}
-                          alt={a.title}
-                          fill
-                          className="object-cover transition-transform duration-500 group-hover:scale-105"
-                          sizes="(max-width: 768px) 100vw, 400px"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#EBF5FB] to-[#D6EAF8]">
-                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1A5276" strokeWidth="1" opacity="0.3">
-                            <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
-                          </svg>
-                        </div>
-                      )}
-                      <div className="absolute top-3.5 left-3.5">
-                        <span className="text-[10px] font-bold tracking-[0.08em] uppercase bg-white text-[#1A5276] px-3 py-1.5 rounded-full shadow-md">
-                          {a.category || 'Journal'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Card Body */}
-                    <div className="p-6 pb-7">
-                      <h3 style={{ fontFamily: 'Inter, sans-serif' }} className="text-[1rem] font-bold text-[#1C1C1E] leading-tight mb-3 group-hover:text-[#1A5276] transition-colors">
-                        {a.title}
-                      </h3>
-                      <p className="text-[13px] text-[#64748b] leading-relaxed mb-6 line-clamp-2">
-                        {a.excerpt}
-                      </p>
-
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs text-[#94a3b8] font-medium">
-                          {formatDate(a.publishedAt)}
-                        </span>
-                        <span className="text-[11px] font-bold text-[#1A5276] flex items-center gap-1.5 uppercase tracking-wider">
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                            <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
-                          </svg>
-                          {a.readTime}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
-            ))
-          )}
-        </div>
-        
-        {/* View All CTA - Moved below posts */}
-        <div className="flex justify-center mt-16">
-          <Link href="/blog">
-            <button
-              className="bg-[#1A5276] text-white border-none py-4 px-10 rounded-full font-bold text-sm flex items-center gap-3 transition-all hover:bg-[#154360] shadow-lg shadow-blue-900/10 hover:shadow-blue-900/20"
-            >
-              See All Posts
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-            </button>
+    <section id="journal" className="bg-vee-cream">
+      <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10 lg:py-16">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-4xl font-extrabold leading-[1.04] tracking-tight text-vee-charcoal lg:text-6xl">
+            From the blog
+          </h2>
+          <Link
+            href="/blog"
+            className="inline-flex min-h-[48px] items-center rounded-vee border border-vee-navy px-6 text-sm font-bold text-vee-navy transition-colors hover:bg-vee-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
+          >
+            Read all stories
           </Link>
         </div>
 
+        {stories.length ? (
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {stories.map((article) => (
+              <article
+                key={article._id}
+                className="group overflow-hidden rounded-vee border border-vee-line-soft bg-white transition-transform duration-300 motion-safe:hover:-translate-y-1"
+              >
+                <Link
+                  href={`/blog/${article.slug}`}
+                  className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
+                >
+                  <div className="relative h-[220px] bg-vee-wash">
+                    {article.imageUrl ? (
+                      <Image
+                        src={article.imageUrl}
+                        alt={article.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.035]"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center px-6 text-center text-sm text-vee-slate-600">
+                        Photograph to come
+                      </div>
+                    )}
+                  </div>
+                  <div className="px-5 py-5">
+                    <p className="text-sm font-semibold text-vee-navy">
+                      {article.category || 'Journal'}, {article.readTime}
+                    </p>
+                    <h3 className="mt-2 text-[23px] font-bold leading-tight text-vee-charcoal group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4">
+                      {article.title}
+                    </h3>
+                    {article.excerpt ? (
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-vee-slate-600">
+                        {article.excerpt}
+                      </p>
+                    ) : null}
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-10 text-base text-vee-slate-700">
+            New stories are on the way. Read the latest on the blog.
+          </p>
+        )}
       </div>
     </section>
   );
