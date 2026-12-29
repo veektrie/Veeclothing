@@ -18,7 +18,7 @@ export const metadata = {
   title: "The Journal | Style Insights & Heritage Tailoring | Vee Clothing",
   description: "Insights into the world of bespoke tailoring, corporate branding, and modern menswear. Stories about craft, heritage, and style from Vee Clothing Company.",
   alternates: {
-    canonical: '/blog',
+    canonical: 'https://www.veeclothingcompany.com/blog',
   },
 };
 
