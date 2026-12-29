@@ -1,311 +1,230 @@
-'use client';
-
-import Link from 'next/link';
+import Image from 'next/image';
 import Button from '@/components/redesign/Button';
 import Section from '@/components/redesign/Section';
+import { FaqList, PageHeader, type FaqEntry } from '@/components/redesign/PageParts';
+import ServicesEnquiryForm from '@/components/redesign/ServicesEnquiryForm';
 import {
-  CtaBand,
-  EditorialSection,
-  FaqList,
-  PageHeader,
-  ServiceTabs,
-  type Service,
-} from '@/components/redesign/PageParts';
-import { FAQ_DATA } from '@/constants/faqData';
+  FactTiles,
+  LiftCard,
+  Reveal,
+  SeeEveryQuestion,
+  TeamSizeSlider,
+  type Fact,
+} from '@/components/redesign/ServicesRestore';
+import { whatsappUrl } from '@/components/redesign/servicesContact';
 
-const WHATSAPP_BUSINESS =
-  'https://wa.me/2348103031020?text=Hello%2C%20I%27d%20like%20to%20discuss%20corporate%20clothing%20for%20my%20organisation.';
+const FORM_ID = 'tell-us-about-your-team';
 
-const services: Service[] = [
-  {
-    id: 'custom-uniforms',
-    title: 'Custom Uniforms',
-    subtitle: 'Your brand, worn with authority.',
-    image: '/service_custom_uniforms.png',
-    imageAlt: 'Custom corporate uniforms by Vee Clothing',
-    items: [
-      {
-        name: 'Brand colour matching',
-        description:
-          'We work from your brand guidelines to match your corporate colours in fabric. With Pantone-referenced dyeing and pre-approved samples, every uniform batch is consistent, from the first delivery to the hundredth.',
-      },
-      {
-        name: 'Precision logo embroidery',
-        description:
-          'Your corporate identity is added to every garment through high-density, precision-registered embroidery. We handle simple wordmarks and complex crests, and keep the detail sharp at any size.',
-      },
-      {
-        name: 'Hard-wearing performance fabrics',
-        description:
-          'Corporate uniforms are worn daily. We source durable poly-wool blends, moisture-wicking weaves and crease-resistant twills that keep their appearance through intense professional use.',
-      },
-      {
-        name: 'Designed for movement',
-        description:
-          'Uniforms must look sharp and allow full freedom of movement. We build in articulated seams, stretch panels and a functional cut so your team can work comfortably all day.',
-      },
-    ],
-  },
-  {
-    id: 'executive-wear',
-    title: 'Executive Wear',
-    subtitle: 'Tailoring for the people who represent the organisation.',
-    image: '/service_executive_wear.png',
-    imageAlt: 'Executive tailoring by Vee Clothing',
-    items: [
-      {
-        name: 'Premium S150s wool and silk',
-        description:
-          'For executive commissions we source Super 150s and above from the mills of Scabal, Holland & Sherry and Loro Piana. These fabrics are chosen for their drape, silken hand feel and natural sheen.',
-      },
-      {
-        name: 'Hand-basted canvas construction',
-        description:
-          'Every executive jacket has a full floating canvas, a layer of hand-padded horsehair and linen stitched directly to the chest piece. It gives the jacket a three-dimensional shape that conforms to the body over time, unlike fused mass-market suits.',
-      },
-      {
-        name: 'Bespoke style consultations',
-        description:
-          'Our senior consultants work one-on-one with executives to build a strategic wardrobe. The plan accounts for meeting schedules, travel demands and how you want to be seen in the room.',
-      },
-      {
-        name: 'Corporate wardrobe management',
-        description:
-          'For senior leaders, we offer a discreet wardrobe management service. We track your garment inventory, schedule maintenance rotations and commission replacements before they are needed.',
-      },
-    ],
-  },
-  {
-    id: 'business-gifts',
-    title: 'Business Gifts',
-    subtitle: 'Personalised gifts for clients, boards and partners.',
-    image: '/service_business_gifts.png',
-    imageAlt: 'Business gifts by Vee Clothing',
-    items: [
-      {
-        name: 'Luxury monogramming',
-        description:
-          "Every piece we create as a gift can carry the recipient's initials, name or a bespoke message, hand-embroidered in contrasting silk thread. It turns a garment into a lasting keepsake.",
-      },
-      {
-        name: 'Curated gift collections',
-        description:
-          'We offer pre-designed corporate collections: pocket squares with bespoke packaging, silk ties with monogrammed boxes, and custom cufflinks paired with dress shirts. Each comes in tiered price points for different relationship levels.',
-      },
-      {
-        name: 'Bespoke packaging design',
-        description:
-          'Our signature navy gift boxes, custom tissue and branded ribbon show the quality of the gift before the recipient sees the garment.',
-      },
-      {
-        name: 'Bulk corporate orders',
-        description:
-          'For end-of-year gifts, board gifts or client appreciation campaigns, we manage large personalised orders with consistent quality across every unit. We handle logistics, quality control and timely delivery to multiple addresses.',
-      },
-    ],
-  },
-  {
-    id: 'identity-strategy',
-    title: 'Identity Strategy',
-    subtitle: 'Align how your organisation looks with what it stands for.',
-    image: '/service_identity_strategy.png',
-    imageAlt: 'Identity strategy for a corporate team',
-    items: [
-      {
-        name: 'Visual brand audits',
-        description:
-          "We review your organisation's current staff appearance against your brand values and market positioning, then identify misalignments, inconsistencies and opportunities to improve.",
-      },
-      {
-        name: 'Wardrobe management systems',
-        description:
-          'We design and implement a wardrobe management system for your organisation, with dress codes, seasonal guidelines and grooming standards that align your workforce with your brand identity.',
-      },
-      {
-        name: 'Heritage-modern integration',
-        description:
-          'We help Nigerian organisations honour their cultural heritage while presenting themselves globally. Authentic Nigerian textiles and design elements are worked into modern corporate silhouettes.',
-      },
-      {
-        name: 'Ongoing brand styling retainer',
-        description:
-          'For organisations that want continuous guidance, we offer a quarterly styling retainer. It includes seasonal uniform refresh consultations, executive wardrobe reviews and priority access to our bespoke service at agreed rates.',
-      },
-    ],
-  },
-];
+const WHATSAPP_CHAT = whatsappUrl('Hello, I would like to discuss clothing for my organisation.');
+const WHATSAPP_PARTNER = whatsappUrl(
+  'Hello, I would like to partner with Vee Clothing for my organisation.'
+);
 
-const reasons = [
+const services = [
   {
     title: 'Custom uniforms',
-    line: 'Precision-matched corporate colours and authoritative branding for your workforce.',
+    line: 'Matched to your brand colours, batch after batch.',
+    image: '/service_custom_uniforms.png',
+    imageAlt: 'Custom corporate uniforms by Vee Clothing',
+    specs: [
+      'Pantone-matched fabric',
+      'Embroidered logos',
+      'Hard-wearing cloth that moves with you',
+    ],
   },
   {
-    title: 'Executive presence',
-    line: 'Hand-finished suiting for the boardroom.',
-  },
-  {
-    title: 'Identity strategy',
-    line: "We align your organisation's appearance with your brand values and market positioning.",
+    title: 'Executive wear',
+    line: 'Suits for the people who represent you in the room.',
+    image: '/service_executive_wear.png',
+    imageAlt: 'Executive tailoring by Vee Clothing',
+    specs: ['Super 150s wool and silk', 'Hand-stitched canvas', 'Personal style consultations'],
   },
   {
     title: 'Business gifts',
-    line: 'Luxury monograms and bespoke packaging for the people you work with.',
+    line: 'Monogrammed ties, pocket squares, shirts and cufflinks, boxed in navy.',
+    image: '/service_business_gifts.png',
+    imageAlt: 'Business gifts by Vee Clothing',
+    specs: ['Curated gift sets', 'Branded packaging', 'Bulk orders'],
+  },
+  {
+    title: 'Identity strategy',
+    line: 'We look at how your people dress today, then plan what to change.',
+    image: '/service_identity_strategy.png',
+    imageAlt: 'Identity strategy for a corporate team',
+    specs: ['Visual brand review', 'Wardrobe management', 'Ongoing styling support'],
   },
 ];
 
-const industries = [
-  { name: 'Banks and finance', line: 'Custom suits for top banking institutions.' },
-  { name: 'Hospitality', line: 'Stylish uniforms for hotels and luxury resorts.' },
-  { name: 'Energy firms', line: 'Professional attire for oil and gas leaders.' },
-  { name: 'Tech and media', line: 'Brand-aligned clothing for creative teams.' },
-];
+const industries = ['Banks and finance', 'Hospitality', 'Energy firms', 'Tech and media'];
 
-const phases = [
+const steps = [
   {
-    title: 'Phase 1: Brand architecture alignment',
-    line: 'We consult with stakeholders to align garments with corporate colours, culture and environmental demands.',
+    title: 'Agree the design',
+    line: 'We work through your colours, your culture and the jobs people do.',
   },
   {
-    title: 'Phase 2: Master prototyping',
-    line: 'We create the initial physical samples for board-level approval and testing.',
+    title: 'Check the sample',
+    line: 'A finished garment arrives in 3 to 5 working days for you to wear, wash and approve.',
   },
   {
-    title: 'Phase 3: Fleet deployment and maintenance',
-    line: 'We scale production, fit the workforce and set up ongoing procurement so new hires are easy to accommodate.',
+    title: 'Make and deliver',
+    line: "10 to 15 working days after sign-off. Each garment is bagged with the person's name and branch.",
   },
 ];
 
-const faqs = FAQ_DATA.filter((item) => item.category === 'corporate').map((item) => ({
-  id: item.id,
-  question: item.question,
-  answer: item.shortAnswer,
-  points: item.detailedAnswer,
-}));
+const financeFacts: Fact[] = [
+  { title: 'Payment', text: '70% when you approve the sample, 30% on delivery.' },
+  { title: 'Paperwork', text: 'Proforma and VAT invoices, with a service agreement.' },
+  { title: 'Yearly contracts', text: 'Quarterly billing can be agreed.' },
+  {
+    title: 'New joiners',
+    text: 'We keep your patterns and colours on file, so you can order one uniform at a time.',
+  },
+];
+
+const faqs: FaqEntry[] = [
+  {
+    id: 'business-faq-improve-uniform',
+    question: 'We already have a uniform. Can you improve it?',
+    answer:
+      'Yes. Send us one. We check the seams, cloth and fit, then keep the look and improve how it wears.',
+  },
+  {
+    id: 'business-faq-several-states',
+    question: 'Our staff are in several states. How do you size them?',
+    answer:
+      'We send measuring instructions and sample sizes to each branch, then deliver nationwide.',
+  },
+  {
+    id: 'business-faq-daily-fabrics',
+    question: 'Which fabrics last in daily use?',
+    answer:
+      'Poly-wool twill for frontline teams, because it resists creases and handles frequent washing. Fine wool suits executives better.',
+  },
+  {
+    id: 'business-faq-industry',
+    question: 'Do you design for our industry?',
+    answer:
+      'We already work with banking, hospitality, energy and tech dress codes, and adapt the cut and cloth to each.',
+  },
+];
 
 export default function BusinessServicesPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-white">
       <div className="pt-[clamp(104px,12vh,132px)]">
         <PageHeader
-          crumb="Business services"
-          title="Business services"
-          subline="Corporate uniforms, executive wear, gifts and identity strategy for organisations that want one consistent standard."
+          crumb="Business"
+          title="Your team, dressed like one"
+          subline="Uniforms, executive wear and gifts for companies in Lagos, Abuja and across Nigeria."
         >
-          <Button
-            href={WHATSAPP_BUSINESS}
-            external
-            variant="accent"
-            data-analytics-position="business-header"
-          >
-            Partner with us on WhatsApp
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button href={`#${FORM_ID}`} variant="accent">
+              Plan your order
+            </Button>
+            <Button
+              href={WHATSAPP_CHAT}
+              external
+              variant="inverse"
+              className="dark:border dark:border-vee-line dark:text-white"
+              data-analytics-position="business-header"
+            >
+              Chat on WhatsApp
+            </Button>
+          </div>
         </PageHeader>
 
         <Section
-          tone="white"
-          heading="What we do for organisations"
-          subline="Choose a service to see what it covers."
+          tone="cream"
+          heading="How big is your team?"
+          subline="Slide the tape to see how we would handle your order."
         >
-          <ServiceTabs services={services} label="Business services" />
-          <div className="mt-8">
-            <Button href={WHATSAPP_BUSINESS} external data-analytics-position="business-partner">
-              Partner with us
-            </Button>
-          </div>
+          <TeamSizeSlider />
         </Section>
 
-        <EditorialSection
-          id="corporate-atelier"
-          tone="cream"
-          heading="The Corporate Atelier: visual identity as an asset"
-        >
-          <p>
-            A company&apos;s workforce is its most visible and frequent point of contact. It is
-            an active brand asset. The Corporate Atelier moves organisations from standard
-            uniforms to cohesive, high-end corporate wardrobes, so your team presents a visual
-            standard that matches the ambition of your enterprise.
-          </p>
-          <h3 className="pt-2 text-lg font-bold text-vee-navy-deep">Institutional ROI</h3>
-          <p>
-            Leading organisations invest in the Atelier because the returns are immediate and
-            structural. A unified corporate wardrobe removes decision fatigue for staff,
-            standardises excellence across departments and builds confidence in the workforce.
-            Most importantly, it projects authority to clients and stakeholders before a word
-            is spoken in a meeting or on the showroom floor.
-          </p>
-          <h3 className="pt-2 text-lg font-bold text-vee-navy-deep">Systemic scalability</h3>
-          <p>
-            Drawing on our founder&apos;s background in tech infrastructure, we apply
-            science-based scaling to corporate wear. The method is the same for a boardroom of
-            10 executives or a frontline staff of 500. Structural integrity, material quality
-            and brand alignment stay consistent across the entire workforce.
-          </p>
-        </EditorialSection>
+        <Section tone="white" heading="What we make for companies">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+            {services.map((service, i) => (
+              <Reveal as="li" key={service.title} delay={i * 70}>
+                <LiftCard className="overflow-hidden">
+                  <div className="relative aspect-[4/3] bg-vee-wash dark:bg-white/5">
+                    <Image
+                      src={service.image}
+                      alt={service.imageAlt}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="px-5 py-5">
+                    <h3 className="text-lg font-bold text-vee-navy-deep">{service.title}</h3>
+                    <p className="mt-2 text-base leading-relaxed text-vee-slate-700">
+                      {service.line}
+                    </p>
+                    <ul className="mt-4 list-disc space-y-1.5 border-t border-vee-line-soft pl-5 pt-4 text-sm leading-relaxed text-vee-slate-700 dark:border-white/10 dark:text-vee-line">
+                      {service.specs.map((spec) => (
+                        <li key={spec}>{spec}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </LiftCard>
+              </Reveal>
+            ))}
+          </ul>
+          <div className="mt-8">
+            <Button href={WHATSAPP_PARTNER} external data-analytics-position="business-partner">
+              Partner with us on WhatsApp
+            </Button>
+          </div>
 
-        <Section
-          tone="navy"
-          heading="How a rollout works"
-          subline="Our procurement deployment protocol runs in three phases."
-        >
-          <ol className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-            {phases.map((phase) => (
-              <li key={phase.title} className="rounded-vee border border-white/20 px-5 py-5">
-                <h3 className="text-lg font-bold text-white">{phase.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-vee-line">{phase.line}</p>
+          <h3 className="mt-10 text-xl font-bold text-vee-charcoal">Industries we serve</h3>
+          <ul className="mt-4 grid grid-cols-2 gap-x-6 border-y border-vee-line-soft py-2 dark:border-white/10 lg:grid-cols-4">
+            {industries.map((industry) => (
+              <li
+                key={industry}
+                className="py-3 text-base font-semibold text-vee-slate-700 dark:text-vee-line"
+              >
+                {industry}
               </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section tone="navy" heading="You approve a sample before we make the rest">
+          <ol className="grid gap-8 lg:grid-cols-3 lg:gap-6">
+            {steps.map((step, i) => (
+              <Reveal as="li" key={step.title} delay={i * 100}>
+                <div className="flex items-center gap-4" aria-hidden="true">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-vee border border-vee-line text-base font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <span className="h-px flex-1 bg-white/30" />
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-white">{step.title}</h3>
+                <p className="mt-2 text-base leading-relaxed text-vee-line">{step.line}</p>
+              </Reveal>
             ))}
           </ol>
         </Section>
 
-        <Section
-          id="why-brand"
-          tone="white"
-          heading="Why Vee Clothing is the right choice for your brand"
-        >
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-            {reasons.map((reason) => (
-              <li
-                key={reason.title}
-                className="rounded-vee border border-vee-line-soft bg-white px-5 py-5 dark:border-white/10"
-              >
-                <h3 className="text-lg font-bold text-vee-navy-deep">{reason.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-vee-slate-700">{reason.line}</p>
-              </li>
-            ))}
-          </ul>
-          <h3 className="mt-10 text-xl font-bold text-vee-charcoal">Industries we serve</h3>
-          <ul className="mt-4 grid gap-x-6 border-t border-vee-line-soft dark:border-white/10 sm:grid-cols-2 lg:grid-cols-4">
-            {industries.map((industry) => (
-              <li key={industry.name} className="py-4">
-                <h4 className="text-base font-semibold text-vee-charcoal">{industry.name}</h4>
-                <p className="mt-1 text-sm leading-relaxed text-vee-slate-700">{industry.line}</p>
-              </li>
-            ))}
-          </ul>
+        <Section tone="white" heading="For your finance team">
+          <FactTiles facts={financeFacts} />
         </Section>
 
-        <Section
-          tone="wash"
-          heading="Questions about corporate orders"
-          subline="Open a question to read the answer."
-        >
+        <Section tone="wash" heading="Asked by HR and procurement">
           <FaqList entries={faqs} />
-          <Link
-            href="/faq"
-            className="mt-4 inline-flex min-h-[44px] items-center rounded-vee text-sm font-semibold text-vee-navy underline underline-offset-4 hover:text-vee-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:text-vee-line dark:hover:text-white"
-          >
-            View all {FAQ_DATA.length} questions
-          </Link>
+          <SeeEveryQuestion />
         </Section>
 
-        <CtaBand
-          heading="Dress your organisation"
-          subline="Tell us about your team on WhatsApp and we will talk through what it needs."
-          whatsappHref={WHATSAPP_BUSINESS}
-          whatsappLabel="Discuss your team on WhatsApp"
-          analyticsPosition="business-final"
-        />
+        <Section
+          id={FORM_ID}
+          tone="cream"
+          className="scroll-mt-24"
+          heading="Tell us about your team"
+          subline="A real person replies within 24 hours."
+        >
+          <ServicesEnquiryForm kind="business" />
+        </Section>
       </div>
     </main>
   );

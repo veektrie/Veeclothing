@@ -1,22 +1,22 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'The Corporate Atelier | B2B Procurement | Vee Clothing Company',
+  title: 'Company Uniforms, Executive Wear and Gifts | Vee Clothing Company',
   description:
-    'The Corporate Atelier is the B2B procurement division of Vee Clothing Company. We transition elite organizations from standard uniforms to structural brand assets.',
+    'Uniforms, executive wear and gifts for companies in Lagos, Abuja and across Nigeria. You approve a finished sample before we make the rest.',
   keywords: [
-    'Corporate Atelier',
+    'corporate uniforms Lagos',
+    'company uniforms Nigeria',
     'B2B uniform procurement',
-    'corporate wardrobes Lagos',
-    'enterprise brand assets',
     'corporate uniform manufacturing Nigeria',
     'executive wear Lagos',
+    'corporate gifts Nigeria',
     'Vee Clothing Company B2B',
   ],
   openGraph: {
-    title: 'The Corporate Atelier | B2B Procurement',
+    title: 'Your Team, Dressed Like One | Vee Clothing Company',
     description:
-      'Transitioning organizations from standard uniforms to cohesive, high-end corporate wardrobes. Science-based scaling for elite workforces.',
+      'Uniforms, executive wear and gifts for companies in Lagos, Abuja and across Nigeria.',
     url: 'https://www.veeclothingcompany.com/services/business',
     siteName: 'Vee Clothing Company',
     locale: 'en_NG',
@@ -30,4 +30,3 @@ export const metadata: Metadata = {
 export default function BusinessLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
-

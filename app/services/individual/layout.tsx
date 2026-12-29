@@ -1,22 +1,23 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'The Private Commission | Bespoke Tailoring | Vee Clothing Company',
+  title: 'Made for You, and Only You | Bespoke Tailoring in Lagos | Vee Clothing Company',
   description:
-    'The Private Commission is the individual bespoke service by Vee Clothing Company. We engineer personal infrastructure and high-performance suits for executives.',
+    'Bespoke suits, kaftans and agbada made around you in Lagos. Two fittings for your first piece, 10 working days or more, and 3-year maintenance after delivery.',
   keywords: [
-    'Private Commission',
     'bespoke suits Lagos',
     'custom tailoring Nigeria',
+    'bespoke kaftan and agbada',
+    'wedding suits Lagos',
     'executive menswear',
     'Adugbo Victory',
     'premium suits Lagos',
     'Vee Clothing Company bespoke',
   ],
   openGraph: {
-    title: 'The Private Commission | Bespoke Tailoring',
+    title: 'Made for You, and Only You | Vee Clothing Company',
     description:
-      'We engineer personal infrastructure for executives. Precision bespoke tailoring built for authority and performance in Lagos and beyond.',
+      "From the first conversation to the day you wear it, one tailor's team builds the piece around you.",
     url: 'https://www.veeclothingcompany.com/services/individual',
     siteName: 'Vee Clothing Company',
     locale: 'en_NG',
@@ -30,4 +31,3 @@ export const metadata: Metadata = {
 export default function IndividualLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
-
