@@ -14,6 +14,7 @@ export default function AnalyticsEvents() {
         page_path: window.location.pathname,
         link_type: link.href.includes('wa.me/c/') ? 'catalogue' : 'chat',
         link_text: link.textContent?.trim().slice(0, 80) || undefined,
+        link_position: link.dataset.analyticsPosition || undefined,
       });
     };
     document.addEventListener('click', onClick);

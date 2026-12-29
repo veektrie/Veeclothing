@@ -329,7 +329,7 @@ export const FAQ_DATA: FAQItem[] = [
     detailedAnswer: [
       'Off-the-Rack: Standardized block sizes (e.g., 40R, 42L). Designed to fit average demographics, often requiring extensive, costly alterations.',
       'Made-to-Measure: Machine-altered standard template. Does not account for severe shoulder drops or unusual posture angles.',
-      'True Bespoke: An individual paper pattern drawn from zero. 50+ hours of hand labor, fully floating canvas, and lifetime adaptability.',
+      'True Bespoke: An individual paper pattern drawn from zero. 50+ hours of hand labor, fully floating canvas, and lasting adaptability.',
     ],
     keywords: ['bespoke vs made to measure Nigeria', 'bespoke vs off the rack suits', 'what is true bespoke Lagos', 'custom suit differences'],
   },

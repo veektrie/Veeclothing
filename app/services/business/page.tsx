@@ -229,7 +229,7 @@ export default function BusinessServicesPage() {
                 ))}
               </div>
 
-              <Link href="#consultation">
+              <Link href="https://wa.me/2348103031020?text=Hello%2C%20I%27d%20like%20to%20discuss%20corporate%20clothing%20for%20my%20organisation." target="_blank" rel="noopener noreferrer" data-analytics-position="business-partner">
                 <button style={{
                   marginTop: 40, background: 'white', color: '#1A5276', border: 'none',
                   padding: '14px 32px', borderRadius: 999, fontWeight: 700, fontSize: 14,

@@ -42,9 +42,12 @@ const Navbar = () => {
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 30);
     window.addEventListener('scroll', handleScroll, { passive: true });
-    fetchRates();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [fetchRates]);
+  }, []);
+
+  useEffect(() => {
+    if (currency !== 'NGN') fetchRates();
+  }, [currency, fetchRates]);
 
   // Close currency popover on outside click
   useEffect(() => {

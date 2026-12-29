@@ -223,7 +223,7 @@ export default function IndividualServicesPage() {
                 ))}
               </div>
 
-              <Link href="https://wa.me/2348103031020?text=Hello%2C%20I%27d%20like%20to%20speak%20with%20a%20tailor%20about%20a%20commission." target="_blank">
+              <Link href="https://wa.me/2348103031020?text=Hello%2C%20I%27d%20like%20to%20speak%20with%20a%20tailor%20about%20a%20commission." target="_blank" rel="noopener noreferrer" data-analytics-position="individual-commission">
                 <button style={{
                   marginTop: 40, background: 'white', color: '#1A5276', border: 'none',
                   padding: '14px 32px', borderRadius: 999, fontWeight: 700, fontSize: 14,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -201,12 +201,17 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
     return result;
   }, [initialProducts, activeCategory, searchQuery, sortOrder]);
 
+  const emptyTrackedRef = useRef<string>('');
   useEffect(() => {
     if (initialProducts.length > 0 && filteredAndSorted.length === 0) {
+      // Once per category + term, and never send the raw search term.
+      const key = `${activeCategory}|${searchQuery.trim().toLowerCase()}`;
+      if (emptyTrackedRef.current === key) return;
+      emptyTrackedRef.current = key;
       trackEvent('empty_results', {
         page_path: '/shop',
         category: activeCategory,
-        search_term: searchQuery || undefined,
+        has_search_term: Boolean(searchQuery.trim()),
       });
     }
   }, [initialProducts.length, filteredAndSorted.length, activeCategory, searchQuery]);
@@ -240,7 +245,7 @@ export default function ShopClient({ initialProducts = [] }: { initialProducts: 
                 className="font-bold text-[clamp(2rem,4vw,3.25rem)] text-[#1C1C1E] leading-[1.05] mb-3 tracking-[-0.04em]"
               >
                 The Collection.<br />
-                <em style={{ color: '#1A5276', fontStyle: 'normal' }}>Made to Measure.</em>
+                <em style={{ color: '#1A5276', fontStyle: 'normal' }}>The Collection.</em>
               </h1>
               <p className="text-[#64748b] text-[clamp(14px,1.2vw,16px)] font-light leading-[1.8] max-w-[520px]" style={{ fontFamily: 'Inter, sans-serif' }}>
                 Tailored pieces made to your measurements, alongside ready-to-wear essentials. Heritage craftsmanship meets modern silhouettes.
@@ -642,7 +647,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            trackEvent('add_to_cart', { page_path: '/shop', item_name: product.name, source: 'quick_add' });
+            trackEvent('quick_view_open', { page_path: '/shop', item_name: product.name, source: 'quick_add' });
             useQuickViewStore.getState().openQuickView(product);
           }}
         >
