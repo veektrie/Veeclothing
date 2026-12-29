@@ -17,6 +17,7 @@ import { useMeasurementStore } from '@/store/useMeasurementStore';
 import MeasurementWizard from '@/components/MeasurementWizard';
 import ProductCard from '@/components/redesign/ProductCard';
 import Section from '@/components/redesign/Section';
+import { getFitProfile } from '@/lib/fitProfile';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -53,7 +54,10 @@ function buildCommissionUrl(productName: string, slug: string, measurements?: Re
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function ProductClient({ product, relatedProducts, complementaryProducts }: { product: any; relatedProducts: any[]; complementaryProducts?: any[] }) {
-    const [selectedSize, setSelectedSize] = useState<string>(product.sizes?.[0] || '');
+    const fitProfile = getFitProfile(product.sizes);
+    const [selectedSize, setSelectedSize] = useState<string>(
+        fitProfile.bespokeOnly ? 'Bespoke' : product.sizes?.[0] || ''
+    );
     const [selectedColor, setSelectedColor] = useState<any>(product.colors?.[0] || null);
     const [activeImage, setActiveImage] = useState<string>(product.src || '');
     const [hasMonogram, setHasMonogram] = useState(false);
@@ -142,7 +146,10 @@ export default function ProductClient({ product, relatedProducts, complementaryP
         });
     }
     if (product.sizes?.length > 0) {
-        detailRows.push({ label: 'Sizes', value: product.sizes.join(', ') });
+        detailRows.push({
+            label: 'Sizes',
+            value: fitProfile.bespokeOnly ? 'Bespoke only, cut to your measurements' : product.sizes.join(', '),
+        });
     }
 
     const renderCard = (item: any) => {
@@ -155,6 +162,7 @@ export default function ProductClient({ product, relatedProducts, complementaryP
                 priceLabel={`${itemPrice.symbol}${Math.round(itemPrice.value).toLocaleString()}`}
                 tag={item.tag}
                 description={item.desc}
+                fitLine={getFitProfile(item.sizes).fitLine || undefined}
                 imageSrc={item.src}
                 imageAlt={`${item.name}, Vee Clothing Company`}
             />
@@ -320,8 +328,21 @@ export default function ProductClient({ product, relatedProducts, complementaryP
                             </fieldset>
                         )}
 
+                        {/* Bespoke only: no size to choose */}
+                        {fitProfile.bespokeOnly && (
+                            <div className="mb-8 rounded-vee border border-vee-line-soft bg-vee-wash-soft p-5">
+                                <h2 className="text-base font-semibold text-vee-charcoal">
+                                    Bespoke only, no size to choose
+                                </h2>
+                                <p className="mt-1 text-sm leading-relaxed text-vee-slate-700">
+                                    We cut this piece to your measurements, so there is no size
+                                    to choose. We contact you to book the fitting.
+                                </p>
+                            </div>
+                        )}
+
                         {/* Sizes */}
-                        {product.sizes?.length > 0 && (
+                        {!fitProfile.bespokeOnly && product.sizes?.length > 0 && (
                             <fieldset className="mb-8">
                                 <legend className="mb-3 text-sm font-semibold text-vee-charcoal">
                                     Size
@@ -556,6 +577,102 @@ export default function ProductClient({ product, relatedProducts, complementaryP
                     </div>
                 </div>
             </div>
+
+
+            {/* What happens after you order, and the details */}
+            <section className="mx-auto w-full max-w-7xl px-5 pb-16 sm:px-8 lg:px-10">
+                {fitProfile.made && (
+                    <div className="mb-14">
+                        <h2 className="mb-8 text-2xl font-bold leading-tight tracking-tight text-vee-charcoal lg:text-3xl">
+                            What happens after you order
+                        </h2>
+                        <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+                            {[
+                                ['We talk', 'Your tailor asks how you will wear it and what you like.'],
+                                ['We measure', '30 points, from shoulder pitch to the turn of your sleeve.'],
+                                ['You try it on', 'A first fitting while the pieces are still loosely stitched.'],
+                                ['You wear it', 'Ready in 10 working days or more, pressed and boxed.'],
+                            ].map(([title, line], i) => (
+                                <li key={title} className="rounded-vee border border-vee-line-soft bg-vee-cream p-5">
+                                    <p className="text-sm font-bold text-vee-navy">{i + 1}</p>
+                                    <h3 className="mt-2 text-base font-semibold text-vee-charcoal">{title}</h3>
+                                    <p className="mt-1 text-sm leading-relaxed text-vee-slate-700">{line}</p>
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                )}
+
+                <h2 className="mb-4 text-2xl font-bold leading-tight tracking-tight text-vee-charcoal lg:text-3xl">
+                    The details
+                </h2>
+                <div className="divide-y divide-vee-line-soft border-y border-vee-line-soft">
+                    {(product.longDesc || product.desc || product.features?.length > 0) && (
+                        <details className="group">
+                            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-vee-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy [&::-webkit-details-marker]:hidden">
+                                Cloth and cut
+                                <span aria-hidden="true" className="text-vee-navy transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none">+</span>
+                            </summary>
+                            <div className="max-w-3xl pb-5 text-sm leading-relaxed text-vee-slate-700">
+                                {(product.longDesc || product.desc) && <p>{product.longDesc || product.desc}</p>}
+                                {product.features?.length > 0 && (
+                                    <ul className="mt-3 space-y-2">
+                                        {product.features.map((f: any, i: number) => (
+                                            <li key={i}><span className="font-semibold text-vee-charcoal">{f.title}.</span> {f.desc}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        </details>
+                    )}
+                    {complementaryProducts && complementaryProducts.length > 0 && (
+                        <details className="group">
+                            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-vee-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy [&::-webkit-details-marker]:hidden">
+                                How to wear it
+                                <span aria-hidden="true" className="text-vee-navy transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none">+</span>
+                            </summary>
+                            <p className="max-w-3xl pb-5 text-sm leading-relaxed text-vee-slate-700">
+                                Pair it with {complementaryProducts.map((c: any) => c.name).filter(Boolean).join(', ')}.
+                                See Wear it with below for the pieces themselves.
+                            </p>
+                        </details>
+                    )}
+                    <details className="group">
+                        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-vee-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy [&::-webkit-details-marker]:hidden">
+                            Fit changes and repairs
+                            <span aria-hidden="true" className="text-vee-navy transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none">+</span>
+                        </summary>
+                        <p className="max-w-3xl pb-5 text-sm leading-relaxed text-vee-slate-700">
+                            You have 14 days after delivery for free small adjustments.
+                            {fitProfile.made
+                                ? ' Bespoke pieces also come with 3 years of free fit changes, repairs and pressing.'
+                                : ''}
+                        </p>
+                    </details>
+                    <details className="group">
+                        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-vee-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy [&::-webkit-details-marker]:hidden">
+                            Delivery
+                            <span aria-hidden="true" className="text-vee-navy transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none">+</span>
+                        </summary>
+                        <p className="max-w-3xl pb-5 text-sm leading-relaxed text-vee-slate-700">
+                            Insured delivery to all 36 states. Suits travel in a canvas garment
+                            bag on a shaped hanger, or in our navy box.
+                        </p>
+                    </details>
+                    {(fitProfile.made || ['suits', 'bespoke', 'jacket', 'kaftan', 'agbada'].includes((product.cat || '').toLowerCase())) && (
+                        <details className="group">
+                            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-vee-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy [&::-webkit-details-marker]:hidden">
+                                Looking after it
+                                <span aria-hidden="true" className="text-vee-navy transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none">+</span>
+                            </summary>
+                            <p className="max-w-3xl pb-5 text-sm leading-relaxed text-vee-slate-700">
+                                Dry-clean no more than twice a year. Brush it after wear, steam
+                                it lightly and rest it for 48 hours between wears.
+                            </p>
+                        </details>
+                    )}
+                </div>
+            </section>
 
             {/* Complementary pieces */}
             {complementaryProducts && complementaryProducts.length > 0 && (

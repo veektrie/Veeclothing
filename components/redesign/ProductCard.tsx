@@ -34,16 +34,16 @@ export default function ProductCard({
   onQuickView,
 }: ProductCardProps) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-vee border border-vee-line-soft bg-white">
+    <article className="group flex flex-col overflow-hidden rounded-vee border border-vee-line-soft bg-white transition duration-300 hover:-translate-y-1 hover:border-vee-line hover:shadow-[0_16px_40px_rgba(15,58,86,0.14)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <Link href={href} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy">
-        <div className="relative aspect-[4/5] w-full bg-vee-wash">
+        <div className="relative aspect-[4/5] w-full overflow-hidden bg-vee-wash">
           {imageSrc ? (
             <Image
               src={imageSrc}
               alt={imageAlt ?? name}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover"
+              className="object-cover transition duration-500 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             />
           ) : (
             <div className="flex h-full items-center justify-center px-6 text-center text-sm text-vee-slate-600">
@@ -75,7 +75,7 @@ export default function ProductCard({
             <button
               type="button"
               onClick={onQuickView}
-              className="min-h-[44px] rounded-vee px-3 text-sm font-semibold text-vee-navy underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
+              className="min-h-[44px] rounded-vee px-3 text-sm font-semibold text-vee-navy underline-offset-4 transition hover:bg-vee-wash hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy"
             >
               Quick view
             </button>

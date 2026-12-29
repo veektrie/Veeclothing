@@ -86,7 +86,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       tag,
       "desc": description,
       "slug": slug.current,
-      "src": image.asset->url
+      "src": image.asset->url,
+      sizes
     }`,
     { category: product.cat || null, currentId: product._id }
   ));
@@ -100,7 +101,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       tag,
       "desc": description,
       "slug": slug.current,
-      "src": image.asset->url
+      "src": image.asset->url,
+      sizes
     }`,
     { compCats, currentId: product._id }
   ));
