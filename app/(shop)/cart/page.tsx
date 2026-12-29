@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import Button from '@/components/redesign/Button';
 import { PageHeader } from '@/components/redesign/PageParts';
+import Reveal from '@/components/redesign/Reveal';
 import { VEE_WHATSAPP_CHAT } from '@/lib/design-tokens';
 import { useCartStore, type CartItem } from '@/store/useCartStore';
 
@@ -13,8 +14,28 @@ const GIFT_PACKAGING_PRICE = 15000;
 
 const naira = (amount: number) => `₦${amount.toLocaleString('en-NG')}`;
 
+/** Short answers taken from the published FAQ. */
+const beforeYouPay = [
+    {
+        title: 'Bespoke pieces',
+        text: 'Consultation and measurement come before the final cloth is cut.',
+    },
+    {
+        title: 'Delivery',
+        text: 'Insured to all 36 states. Clients abroad can order too.',
+    },
+    {
+        title: 'Small adjustments',
+        text: 'Free for 14 days after delivery.',
+    },
+    {
+        title: 'Paying from abroad',
+        text: 'We accept naira, US dollars, pounds and euros.',
+    },
+];
+
 const stepperButton =
-    'flex h-11 w-11 items-center justify-center rounded-vee text-vee-navy transition-colors hover:bg-vee-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:text-vee-line dark:hover:bg-white/10';
+    'flex h-11 w-11 items-center justify-center rounded-vee text-vee-navy motion-safe:transition-colors hover:bg-vee-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:text-vee-line dark:hover:bg-white/10';
 
 export default function CartPage() {
     const {
@@ -57,12 +78,12 @@ export default function CartPage() {
                 <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-12">
                     {!isMounted ? null : items.length === 0 ? (
                         <div className="rounded-vee border border-vee-line-soft bg-vee-cream px-6 py-14 text-center dark:border-white/10 dark:bg-white/5">
-                            <h2 className="text-xl font-bold text-vee-charcoal">Your bag is empty</h2>
+                            <h2 className="text-xl font-bold text-vee-charcoal">Nothing in here yet</h2>
                             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-vee-slate-700">
-                                View the pieces in the shop, or tell us what you would like made for you.
+                                Find a suit, a kaftan or something for the weekend.
                             </p>
                             <div className="mt-8 flex flex-wrap justify-center gap-3">
-                                <Button href="/shop">View pieces</Button>
+                                <Button href="/shop">Shop the collection</Button>
                                 <Button
                                     href={VEE_WHATSAPP_CHAT}
                                     external
@@ -90,7 +111,7 @@ export default function CartPage() {
                                         return (
                                             <li
                                                 key={`${item.id}-${item.size}-${item.color}-${item.monogramText}-${JSON.stringify(item.measurements ?? {})}`}
-                                                className="flex gap-4 py-6 sm:gap-6"
+                                                className="group flex gap-4 py-6 sm:gap-6"
                                             >
                                                 <div className="relative aspect-[4/5] w-24 shrink-0 self-start overflow-hidden rounded-vee bg-vee-wash dark:bg-white/5 sm:w-32">
                                                     {item.image ? (
@@ -99,7 +120,7 @@ export default function CartPage() {
                                                             alt={item.name}
                                                             fill
                                                             sizes="(max-width: 640px) 96px, 128px"
-                                                            className="object-cover"
+                                                            className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
                                                         />
                                                     ) : null}
                                                 </div>
@@ -113,7 +134,7 @@ export default function CartPage() {
                                                             type="button"
                                                             onClick={() => removeItem(item.id, item.size, item.color, item.monogramText, item.measurements)}
                                                             aria-label={`Remove ${item.name} from your bag`}
-                                                            className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-vee text-vee-slate-600 transition-colors hover:text-vee-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:text-vee-line"
+                                                            className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-vee text-vee-slate-600 motion-safe:transition-colors hover:text-vee-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:text-vee-line"
                                                         >
                                                             <Trash2 size={20} aria-hidden="true" />
                                                         </button>
@@ -181,7 +202,7 @@ export default function CartPage() {
                                 className="self-start rounded-vee border border-vee-line-soft bg-vee-cream p-5 dark:border-white/10 dark:bg-white/5 sm:p-6"
                             >
                                 <h2 id="bag-summary-heading" className="text-xl font-bold text-vee-charcoal">
-                                    Summary
+                                    Order total
                                 </h2>
 
                                 <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-vee border border-vee-line bg-white p-4 dark:border-white/20">
@@ -203,7 +224,7 @@ export default function CartPage() {
 
                                 <dl className="mt-6 space-y-3 text-sm text-vee-slate-700 dark:text-vee-line">
                                     <div className="flex justify-between gap-4">
-                                        <dt>Subtotal</dt>
+                                        <dt>Pieces</dt>
                                         <dd className="font-semibold text-vee-charcoal dark:text-white">{naira(subtotal)}</dd>
                                     </div>
                                     {hasGiftPackaging && (
@@ -214,16 +235,16 @@ export default function CartPage() {
                                     )}
                                     <div className="flex justify-between gap-4">
                                         <dt>Delivery</dt>
-                                        <dd className="text-right">Calculated at the next step</dd>
+                                        <dd className="text-right">Added at checkout</dd>
                                     </div>
                                     <div className="flex items-baseline justify-between gap-4 border-t border-vee-line pt-4 text-lg font-bold text-vee-charcoal dark:border-white/20 dark:text-white">
-                                        <dt>Total</dt>
-                                        <dd className="text-xl text-vee-navy-deep dark:text-white">{naira(total)}</dd>
+                                        <dt>Total before delivery</dt>
+                                        <dd className="shrink-0 text-xl text-vee-navy-deep dark:text-white">{naira(total)}</dd>
                                     </div>
                                 </dl>
 
                                 <Button href="/checkout" className="mt-6 min-h-[52px] w-full">
-                                    Proceed to checkout
+                                    Go to checkout
                                 </Button>
 
                                 <p className="mt-2 text-center text-sm text-vee-slate-600">
@@ -236,6 +257,27 @@ export default function CartPage() {
                                 </p>
                             </aside>
                         </div>
+                    )}
+
+                    {isMounted && (
+                        <section aria-labelledby="before-you-pay-heading" className="mt-12 lg:mt-16">
+                            <h2
+                                id="before-you-pay-heading"
+                                className="text-2xl font-bold leading-tight tracking-tight text-vee-charcoal lg:text-3xl"
+                            >
+                                Before you pay
+                            </h2>
+                            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                                {beforeYouPay.map((tile, index) => (
+                                    <Reveal key={tile.title} className="h-full" delay={index * 80}>
+                                        <div className="h-full rounded-vee border border-vee-line-soft bg-white p-5 hover:border-vee-navy motion-safe:transition-colors dark:border-white/10 dark:hover:border-vee-line">
+                                            <h3 className="text-base font-bold text-vee-navy-deep">{tile.title}</h3>
+                                            <p className="mt-2 text-sm leading-relaxed text-vee-slate-700">{tile.text}</p>
+                                        </div>
+                                    </Reveal>
+                                ))}
+                            </div>
+                        </section>
                     )}
                 </div>
             </div>

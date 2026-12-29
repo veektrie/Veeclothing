@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Reveal from '@/components/redesign/Reveal';
 import Section from '@/components/redesign/Section';
 import {
   CtaBand,
@@ -19,6 +20,28 @@ export const metadata: Metadata = {
 const serviceLink =
   'mt-auto inline-flex min-h-[44px] items-center self-start rounded-vee pt-3 text-sm font-semibold text-vee-navy underline underline-offset-4 hover:text-vee-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy dark:text-vee-line dark:hover:text-white';
 
+const cardClasses =
+  'flex h-full flex-col rounded-vee border border-vee-line-soft bg-white px-5 py-6 text-base leading-relaxed text-vee-slate-700 hover:border-vee-navy motion-safe:transition-colors dark:border-white/10 dark:hover:border-vee-line sm:px-6';
+
+const buildDetails = [
+  {
+    title: 'The wool',
+    text: 'Mostly Super 150s and Super 180s wools from established mills, chosen for how they drape and how long they last.',
+  },
+  {
+    title: 'For the heat',
+    text: 'Breathable silk and wool blends and Egyptian cotton, selected for how they perform in Lagos conditions.',
+  },
+  {
+    title: 'The structure',
+    text: 'A floating canvas chest, hand-stitched rather than fused with heat adhesive. The jacket breathes and gradually shapes itself to you.',
+  },
+  {
+    title: 'The finish',
+    text: 'Buttonholes cut and sewn by hand, pick-stitched lapels, and sleeve buttons that work.',
+  },
+];
+
 export default function AboutPage() {
   return (
     <main
@@ -34,170 +57,127 @@ export default function AboutPage() {
           subline="Vee Clothing Company is a Lagos-based bespoke menswear atelier. We build garments for executives and organisations that value quality, fit and long-term value."
         />
 
-        <EditorialSection id="philosophy" heading="The philosophy">
-          <p>
-            Vee Clothing Company does not follow trends. It does not run seasonal collections
-            and it does not offer end-of-year discounts. What it does, with care and without
-            shortcuts, is build garments that last. Garments that fit the way they should, hold
-            their shape over years, and look right in every serious room.
-          </p>
-          <p>
-            The brand is based in Lagos, Nigeria, and was built on one clear idea: that the
-            clothes a professional wears are not a running expense. They are an asset. Every
-            piece made at Vee Clothing Company is built to be worn for a decade, not a season.
-          </p>
-          <p>
-            The brand calls this approach <strong>Sartorial Engineering</strong>. Think of it
-            like building something that needs to last. An architect does not guess at materials
-            or skip structural checks. Neither does Vee Clothing Company. Every decision made at
-            the start of the process, from the grade of the fabric to the construction of the
-            chest piece, determines the quality of what a client carries with them for years.
-          </p>
-          <p>
-            This is the opposite of fast fashion. Fast fashion is built to be replaced. Vee
-            Clothing Company builds pieces that are meant to stay.
-          </p>
+        <EditorialSection id="philosophy" heading="Built for ten years, not one season">
+          <Reveal className="space-y-5">
+            <p>
+              We do not follow trends. We do not run seasonal collections, and we do not offer
+              end-of-year discounts.
+            </p>
+            <p>
+              We build garments that fit the way they should, hold their shape over years, and
+              look right in every serious room.
+            </p>
+            <p>Every piece is built to be worn for a decade, not a season.</p>
+          </Reveal>
         </EditorialSection>
 
-        <EditorialSection id="founder" heading="The founder" tone="cream">
-          <p>
-            Vee Clothing Company was founded by{' '}
-            <strong itemProp="founder">Adugbo Victory</strong>, a Blockchain Developer,
-            Decentralised Application (DApp) Architect, and Growth Strategist based in Lagos.
-          </p>
-          <p>
-            The background matters. Building secure digital infrastructure requires a specific
-            mindset: no acceptable failures, no shortcuts at the foundation, and a clear
-            understanding that every small decision affects the entire system. Adugbo Victory
-            brought that same approach to clothing.
-          </p>
-          <p>
-            A suit built with the wrong chest piece will not hold its shape. A jacket cut
-            without a proper pattern block will never fit the way it should. Just as a poorly
-            written smart contract will fail under pressure, a poorly built garment will not
-            perform when it counts. The discipline is the same. Only the materials are
-            different.
-          </p>
-          <p>
-            The result is a brand that treats every garment as a system: something with
-            interconnected parts, each one responsible for the performance of the whole.
-          </p>
+        <EditorialSection id="founder" heading="Started by an engineer" tone="cream">
+          <Reveal className="space-y-5">
+            <p>
+              Vee Clothing Company was founded by{' '}
+              <strong itemProp="founder">Adugbo Victory</strong>, who builds blockchain software
+              in Lagos.
+            </p>
+            <p>
+              That work allows no shortcuts at the foundation, because every small decision
+              affects the entire system. Adugbo Victory brought the same approach to clothing.
+            </p>
+            <p>
+              A suit built with the wrong chest piece will not hold its shape. A jacket cut
+              without a proper pattern block will never fit the way it should.
+            </p>
+          </Reveal>
         </EditorialSection>
 
-        <EditorialSection id="materials" heading="Materials and craftsmanship">
-          <p>
-            Vee Clothing Company selects its fabrics the way a fund manager selects assets:
-            based on quality, performance, and long-term value.
-          </p>
-          <p>
-            The suiting range is built primarily on{' '}
-            <strong>Super 150s and Super 180s wools</strong>, sourced from globally recognised
-            mills. These fabrics are chosen for their fine weave, natural drape, and ability to
-            hold their structure through years of regular wear. For warmer commissions, the
-            atelier works with breathable silk-wool blends and premium Egyptian cottons,
-            selected based on weight, construction, and how the fabric performs in Lagos
-            conditions.
-          </p>
-          <p>
-            Construction standards are non-negotiable. Every jacket is built with a{' '}
-            <strong>floating canvas chest</strong>, hand-stitched rather than fused with heat
-            adhesive. This allows the garment to breathe, move, and gradually shape itself to
-            the client over time. It is the difference between a jacket that looks good on the
-            first wear and one that looks better on the fiftieth.
-          </p>
-          <p>
-            All commissions are hand-finished. Lapels are pick-stitched. Buttonholes are cut and
-            sewn by hand. Sleeve buttons function correctly. These are details that most people
-            will not consciously notice. But people who know, will notice. And so will the
-            client, every time they put the jacket on.
-          </p>
-        </EditorialSection>
-
-        <Section tone="wash" heading="The two services">
-          <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-            <div className="flex flex-col gap-4 rounded-vee border border-vee-line-soft bg-white px-5 py-6 text-base leading-relaxed text-vee-slate-700 dark:border-white/10 sm:px-6">
-              <h3 className="text-xl font-bold text-vee-navy-deep">The Private Commission</h3>
-              <p>
-                The Private Commission is for individual executives, founders, and professionals
-                who want clothing built specifically for them. The process starts with a private
-                consultation to understand the client&apos;s context, style, and requirements. A
-                full measurement session follows, from which a personal pattern block is
-                drafted. That block belongs to the client and is held on file for all future
-                commissions.
-              </p>
-              <p>
-                The garment is then built, fitted a minimum of two times, and delivered only
-                when it meets the standard. No shortcuts are taken because of timelines. The
-                timeline adjusts.
-              </p>
-              <Link href="/services/individual" className={serviceLink}>
-                See individual commissions
-              </Link>
-            </div>
-            <div className="flex flex-col gap-4 rounded-vee border border-vee-line-soft bg-white px-5 py-6 text-base leading-relaxed text-vee-slate-700 dark:border-white/10 sm:px-6">
-              <h3 className="text-xl font-bold text-vee-navy-deep">The Corporate Atelier</h3>
-              <p>
-                The Corporate Atelier serves organisations that need consistent, well-built
-                uniform attire at scale. This includes financial institutions, hospitality
-                groups, corporate offices, and public bodies.
-              </p>
-              <p>
-                Vee Clothing Company does not treat this as a bulk order service. It treats it
-                as a brand exercise. When a workforce presents with coherent, well-made,
-                properly fitted attire, the organisation communicates something that a marketing
-                budget cannot buy: an internal standard that is visible before anyone speaks.
-              </p>
-              <p>
-                The Corporate Atelier handles everything from the initial design brief through
-                pattern grading, production, and delivery. It operates as a full procurement
-                partner, not just a supplier.
-              </p>
-              <Link href="/services/business" className={serviceLink}>
-                See business services
-              </Link>
-            </div>
+        <Section tone="wash" heading="What you are paying for">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {buildDetails.map((detail, index) => (
+              <Reveal key={detail.title} className="h-full" delay={index * 80}>
+                <div className={cardClasses}>
+                  <h3 className="text-xl font-bold text-vee-navy-deep">{detail.title}</h3>
+                  <p className="mt-3">{detail.text}</p>
+                </div>
+              </Reveal>
+            ))}
           </div>
         </Section>
 
-        <EditorialSection id="discretion" heading="A private practice">
-          <p>
-            Vee Clothing Company takes on a limited number of commissions each month. This is
-            not a marketing position. It is an operational boundary set to protect the quality
-            of every piece that leaves the atelier. Every commission accepted means another
-            cannot be. The limit exists because the standard requires it.
-          </p>
-          <p>
-            All client relationships are governed by strict confidentiality. Client identities,
-            commission details, and personal measurements are never shared, referenced, or used
-            in marketing without written consent. Fittings are by appointment only, in spaces
-            selected for the client&apos;s comfort and privacy.
-          </p>
-          <p>
-            A number of Vee Clothing Company clients are public figures and senior executives.
-            They choose this atelier in part because discretion is treated here as a
-            professional standard, not a courtesy.
-          </p>
+        <EditorialSection
+          id="limited-orders"
+          heading="We take a limited number of orders each month"
+        >
+          <Reveal className="space-y-5">
+            <p>
+              The limit protects the quality of every piece that leaves the atelier. Every
+              commission accepted means another cannot be.
+            </p>
+            <p>
+              Each commission is fitted a minimum of two times and delivered only when it meets
+              the standard. We do not take shortcuts because of timelines. The timeline adjusts.
+            </p>
+          </Reveal>
         </EditorialSection>
 
-        <EditorialSection id="lagos" heading="Why Lagos" tone="cream">
-          <p>
-            Lagos is not just where Vee Clothing Company operates. It is where the brand was
-            tested and shaped.
-          </p>
-          <p>
-            Lagos is one of the most commercially active cities in Africa. It is home to
-            professionals who operate at the highest levels of finance, law, government, and
-            business. The city is discerning. It rewards quality and exposes shortcuts quickly.
-            Building a luxury atelier in Lagos means being held to that standard every day.
-          </p>
-          <p>
-            Vee Clothing Company is a Lagos institution because Lagos does not accept
-            approximations. Neither does the brand.
-          </p>
+        <EditorialSection id="discretion" heading="Your details stay with us" tone="cream">
+          <Reveal className="space-y-5">
+            <p>
+              Your identity, commission details and personal measurements are never shared,
+              referenced, or used in marketing without your written consent.
+            </p>
+            <p>
+              Fittings are private and by appointment only, in spaces selected for your comfort.
+            </p>
+          </Reveal>
+        </EditorialSection>
+
+        <Section tone="wash" heading="Who we make for">
+          <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+            <Reveal className="h-full">
+              <div className={cardClasses}>
+                <h3 className="text-xl font-bold text-vee-navy-deep">You</h3>
+                <p className="mt-3">
+                  One piece, cut to your measurements. We draft a personal pattern block for you
+                  and hold it on file for all future commissions.
+                </p>
+                <Link href="/services/individual" className={serviceLink}>
+                  See individual commissions
+                </Link>
+              </div>
+            </Reveal>
+            <Reveal className="h-full" delay={80}>
+              <div className={cardClasses}>
+                <h3 className="text-xl font-bold text-vee-navy-deep">Your company</h3>
+                <p className="mt-3">
+                  Uniforms and executive wear that are consistent, well made and properly fitted.
+                  We handle everything from the design brief through pattern grading, production
+                  and delivery.
+                </p>
+                <Link href="/services/business" className={serviceLink}>
+                  See business services
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+        </Section>
+
+        <EditorialSection id="lagos" heading="Made in Lagos" tone="cream">
+          <Reveal className="space-y-5">
+            <p>
+              Lagos is not just where Vee Clothing Company operates. It is where the brand was
+              tested and shaped.
+            </p>
+            <p>
+              The city is discerning. It rewards quality and exposes shortcuts quickly. Working
+              here means being held to that standard every day.
+            </p>
+          </Reveal>
         </EditorialSection>
 
         <Section tone="white" heading="Common questions">
-          <FaqList entries={faqs} />
+          {/* The shared accordion animates its chevron, so stop it for reduced motion here. */}
+          <div className="motion-reduce:[&_h3_svg]:transition-none">
+            <FaqList entries={faqs} />
+          </div>
         </Section>
 
         <CtaBand
@@ -206,7 +186,7 @@ export default function AboutPage() {
           whatsappHref={VEE_WHATSAPP_CHAT}
           whatsappLabel="Start a commission on WhatsApp"
           analyticsPosition="about-commission"
-          secondary={{ href: '/shop', label: 'View pieces' }}
+          secondary={{ href: '/shop', label: 'See the collection' }}
         />
       </div>
     </main>

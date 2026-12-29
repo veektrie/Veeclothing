@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import Button from '@/components/redesign/Button';
+import Reveal from '@/components/redesign/Reveal';
 import Section from '@/components/redesign/Section';
 import { FaqAnswer, FaqItem, PageHeader } from '@/components/redesign/PageParts';
 import { FAQ_DATA, FAQ_CATEGORIES, type FAQCategory } from '@/constants/faqData';
@@ -21,6 +22,16 @@ export default function FAQPage() {
   const [activeCategory, setActiveCategory] = useState<FAQCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [openIds, setOpenIds] = useState<string[]>([FAQ_DATA[0].id]); // First open by default
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  const isFiltering = searchQuery.trim() !== '' || activeCategory !== 'all';
+
+  const showEveryQuestion = () => {
+    setSearchQuery('');
+    setActiveCategory('all');
+    // The button goes away once everything shows, so keep keyboard focus nearby.
+    resultsRef.current?.focus({ preventScroll: true });
+  };
 
   const toggleOpen = (id: string) => {
     setOpenIds((prev) =>
@@ -61,13 +72,12 @@ export default function FAQPage() {
       <div className="pt-[clamp(104px,12vh,132px)]">
         <PageHeader
           crumb="FAQ"
-          title="Frequently asked questions"
+          title="What do you want to know?"
           subline="Answers on corporate uniforms, bespoke commissions, fabrics and fittings across Nigeria."
         >
           <div className="max-w-xl">
-            {/* The label class is forced because dark mode recolours every label. */}
-            <label htmlFor="faq-search" className="mb-2 block text-sm font-semibold !text-white">
-              Search the questions
+            <label htmlFor="faq-search" className="sr-only">
+              {`Search ${FAQ_DATA.length} answers`}
             </label>
             <div className="relative">
               <Search
@@ -78,7 +88,8 @@ export default function FAQPage() {
               <input
                 id="faq-search"
                 type="text"
-                placeholder="Try fabric, wedding or Abuja"
+                placeholder={`Search ${FAQ_DATA.length} answers`}
+                aria-describedby="faq-search-help"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="min-h-[48px] w-full rounded-vee border border-vee-line bg-white py-2 pl-10 pr-12 text-base text-vee-charcoal placeholder:text-vee-slate-600 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-vee-navy-deep"
@@ -94,6 +105,9 @@ export default function FAQPage() {
                 </button>
               )}
             </div>
+            <p id="faq-search-help" className="mt-3 text-sm leading-relaxed text-vee-line">
+              Try one word, such as &quot;wedding&quot;, or ask us directly.
+            </p>
           </div>
         </PageHeader>
 
@@ -112,7 +126,7 @@ export default function FAQPage() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveCategory(cat.id)}
-                    className={`flex min-h-[44px] items-center justify-between gap-3 rounded-vee border px-3 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy focus-visible:ring-offset-2 ${
+                    className={`flex min-h-[44px] items-center justify-between gap-3 rounded-vee border px-3 text-left text-sm font-semibold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy focus-visible:ring-offset-2 ${
                       isActive
                         ? 'border-vee-navy bg-vee-navy text-white'
                         : 'border-vee-line bg-white text-vee-slate-700 hover:border-vee-navy hover:text-vee-navy dark:text-vee-line'
@@ -126,28 +140,39 @@ export default function FAQPage() {
             </div>
           </fieldset>
 
-          {/* Results */}
-          <div className="min-w-0">
+          {/* Results. Row hover and the reduced motion chevron are set here because the row is shared. */}
+          <div
+            ref={resultsRef}
+            tabIndex={-1}
+            className="min-w-0 focus:outline-none [&_h3_button:hover]:text-vee-navy motion-safe:[&_h3_button]:transition-colors motion-reduce:[&_h3_svg]:transition-none dark:[&_h3_button:hover]:text-vee-line"
+          >
             <h2 className="sr-only">Questions and answers</h2>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-vee-line-soft pb-2 dark:border-white/10">
               <p aria-live="polite" className="min-w-0 break-words text-sm font-semibold text-vee-charcoal">
                 Showing {filteredFaqs.length} of {FAQ_DATA.length} questions
                 {searchQuery.trim() ? ` for “${searchQuery.trim()}”` : ''}
               </p>
-              {filteredFaqs.length > 0 && (
-                <div className="-ml-2 flex gap-2 sm:ml-0">
-                  <button
-                    type="button"
-                    onClick={() => setOpenIds(filteredFaqs.map((f) => f.id))}
-                    className={textButton}
-                  >
-                    Expand all
+              <div className="-ml-2 flex flex-wrap gap-x-2 sm:ml-0">
+                {isFiltering && (
+                  <button type="button" onClick={showEveryQuestion} className={textButton}>
+                    Show every question
                   </button>
-                  <button type="button" onClick={() => setOpenIds([])} className={textButton}>
-                    Collapse all
-                  </button>
-                </div>
-              )}
+                )}
+                {filteredFaqs.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setOpenIds(filteredFaqs.map((f) => f.id))}
+                      className={textButton}
+                    >
+                      Expand all
+                    </button>
+                    <button type="button" onClick={() => setOpenIds([])} className={textButton}>
+                      Collapse all
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             {filteredFaqs.length === 0 ? (
@@ -171,24 +196,25 @@ export default function FAQPage() {
               </div>
             ) : (
               filteredFaqs.map((faq) => (
-                <FaqItem
-                  key={faq.id}
-                  id={faq.id}
-                  question={faq.question}
-                  context={activeCategory === 'all' ? faq.categoryLabel : undefined}
-                  isOpen={openIds.includes(faq.id)}
-                  onToggle={() => toggleOpen(faq.id)}
-                >
-                  <FaqAnswer answer={faq.shortAnswer} points={faq.detailedAnswer} />
-                  {faq.relatedLink && (
-                    <Link
-                      href={faq.relatedLink.href}
-                      className={`mt-3 inline-flex min-h-[44px] items-center text-sm ${textLink}`}
-                    >
-                      {faq.relatedLink.label}
-                    </Link>
-                  )}
-                </FaqItem>
+                <Reveal key={faq.id}>
+                  <FaqItem
+                    id={faq.id}
+                    question={faq.question}
+                    context={activeCategory === 'all' ? faq.categoryLabel : undefined}
+                    isOpen={openIds.includes(faq.id)}
+                    onToggle={() => toggleOpen(faq.id)}
+                  >
+                    <FaqAnswer answer={faq.shortAnswer} points={faq.detailedAnswer} />
+                    {faq.relatedLink && (
+                      <Link
+                        href={faq.relatedLink.href}
+                        className={`mt-3 inline-flex min-h-[44px] items-center text-sm ${textLink}`}
+                      >
+                        {faq.relatedLink.label}
+                      </Link>
+                    )}
+                  </FaqItem>
+                </Reveal>
               ))
             )}
           </div>
@@ -197,23 +223,33 @@ export default function FAQPage() {
         {/* Help exit */}
         <Section
           tone="cream"
-          heading="Still have a question?"
-          subline="Whether you are outfitting a workforce or commissioning a single wedding garment, our master tailors are ready to advise you."
+          heading="Can't find it? Ask a tailor"
+          subline="Tell us what you are planning and a tailor will advise you."
         >
-          <Button href={WHATSAPP_QUESTION} external data-analytics-position="faq-help">
-            Ask us on WhatsApp
-          </Button>
-          <p className="mt-5 text-sm leading-relaxed text-vee-slate-700">
-            You can also read about{' '}
-            <Link href="/services/business" className={textLink}>
-              business uniforms
-            </Link>{' '}
-            and{' '}
-            <Link href="/services/individual" className={textLink}>
-              individual commissions
-            </Link>
-            .
-          </p>
+          <Reveal>
+            <div className="flex flex-wrap gap-3">
+              <Button href={WHATSAPP_QUESTION} external data-analytics-position="faq-help">
+                Chat on WhatsApp
+              </Button>
+              <a
+                href="tel:+2348103031020"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-vee border border-vee-navy px-6 py-3 text-sm font-semibold leading-none text-vee-navy hover:bg-vee-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vee-navy focus-visible:ring-offset-2 motion-safe:transition-colors dark:border-vee-line dark:text-white dark:hover:bg-white/10"
+              >
+                Call +234 810 303 1020
+              </a>
+            </div>
+            <p className="mt-5 text-sm leading-relaxed text-vee-slate-700">
+              You can also read about{' '}
+              <Link href="/services/business" className={textLink}>
+                business uniforms
+              </Link>{' '}
+              and{' '}
+              <Link href="/services/individual" className={textLink}>
+                individual commissions
+              </Link>
+              .
+            </p>
+          </Reveal>
         </Section>
       </div>
     </main>
